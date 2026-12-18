@@ -114,6 +114,37 @@ line-height:1.75;
 font-size:1rem;
 }
 
+.nickname-bar{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+margin:0 0 14px;
+padding:10px 14px;
+background:var(--primary-light);
+border:1px solid #bfdbfe;
+border-radius:14px;
+font-size:.92rem;
+color:var(--text-main);
+}
+
+.nickname-bar strong{
+color:var(--primary-dark);
+}
+
+.nickname-edit-btn{
+min-height:auto;
+margin:0;
+padding:6px 12px;
+border-radius:10px;
+background:#fff;
+color:var(--primary-dark);
+border:1px solid #bfdbfe;
+font-size:.8rem;
+font-weight:700;
+box-shadow:none;
+}
+
 button{
 min-height:46px;
 margin:6px 0;
@@ -346,6 +377,106 @@ overflow-wrap:anywhere;
 }
 
 /* =================================
+   モーダル（ニックネーム・ポイント獲得）
+================================= */
+
+.modal-overlay{
+position:fixed;
+inset:0;
+z-index:3000;
+display:none;
+align-items:center;
+justify-content:center;
+padding:20px;
+background:rgb(15 23 42 / .55);
+backdrop-filter:blur(4px);
+}
+
+.modal-overlay.show{
+display:flex;
+animation:modalFade .18s ease-out;
+}
+
+@keyframes modalFade{
+from{opacity:0}
+to{opacity:1}
+}
+
+.modal-card{
+width:100%;
+max-width:360px;
+padding:28px 22px 22px;
+background:#fff;
+border:1px solid var(--border);
+border-radius:22px;
+box-shadow:0 18px 40px rgb(15 23 42 / .2);
+text-align:center;
+animation:modalPop .22s ease-out;
+}
+
+@keyframes modalPop{
+from{opacity:0;transform:scale(.94) translateY(8px)}
+to{opacity:1;transform:scale(1) translateY(0)}
+}
+
+.modal-card h2{
+margin:0 0 8px;
+font-size:1.25rem;
+font-weight:800;
+color:var(--text-main);
+}
+
+.modal-card p{
+margin:0 0 16px;
+font-size:.94rem;
+line-height:1.65;
+color:var(--text-sub);
+}
+
+.modal-input{
+width:100%;
+padding:12px 14px;
+margin-bottom:8px;
+border:1.5px solid #cbd5e1;
+border-radius:12px;
+font-family:inherit;
+font-size:1rem;
+color:var(--text-main);
+background:#f8fafc;
+outline:none;
+}
+
+.modal-input:focus{
+border-color:var(--primary);
+background:#fff;
+}
+
+.modal-error{
+min-height:20px;
+margin:0 0 10px;
+font-size:.84rem;
+color:var(--danger);
+font-weight:700;
+}
+
+.modal-primary-btn{
+width:100%;
+margin:4px 0 0;
+}
+
+.point-popup-badge{
+display:inline-block;
+margin:6px 0 14px;
+padding:12px 26px;
+border-radius:18px;
+background:linear-gradient(135deg,#eff6ff,#dbeafe);
+border:1px solid #bfdbfe;
+color:var(--primary);
+font-size:2.2rem;
+font-weight:850;
+}
+
+/* =================================
    家紋アイコン・刀アイコン
 ================================= */
 
@@ -382,8 +513,6 @@ font-size:1.5rem;
 #historyScreen .card>p{
 color:#684b2b;
 }
-
-/* 巻物の表紙 */
 
 .scroll-title{
 position:relative;
@@ -422,8 +551,6 @@ margin:0;
 color:#684b2b;
 }
 
-/* 年表の外側 */
-
 .timeline-scroll{
 position:relative;
 margin:35px 3px;
@@ -456,8 +583,6 @@ color:#754719;
 font-size:1.3rem;
 }
 
-/* 年表の縦線 */
-
 .timeline{
 position:relative;
 padding-left:25px;
@@ -473,8 +598,6 @@ width:3px;
 background:#a87936;
 border-radius:5px;
 }
-
-/* 年表の項目 */
 
 .timeline-item{
 position:relative;
@@ -759,6 +882,11 @@ height:24px;
 <section id="home" class="screen active">
 <div class="card">
 
+<div class="nickname-bar">
+<span>参加者：<strong id="displayNickname">未設定</strong></span>
+<button type="button" id="editNicknameBtn" class="nickname-edit-btn">変更</button>
+</div>
+
 <h2>ホーム</h2>
 <p>二次元バーコードを読み取ってポイントを集めよう！</p>
 
@@ -861,14 +989,12 @@ height:24px;
 
 <p>野々市市と関わりの深い富樫氏の歴史を、年表形式で紹介します。</p>
 
-<!-- 巻物の表紙 -->
 <div class="scroll-title">
 <h3>富樫氏 歴史絵巻</h3>
 <p>加賀国と野々市に伝わる歴史</p>
 <p>～ 時代を越えて受け継がれる物語 ～</p>
 </div>
 
-<!-- 年表 -->
 <div class="timeline-scroll">
 
 <h3 class="timeline-heading">富樫氏の歴史年表</h3>
@@ -929,7 +1055,6 @@ height:24px;
 
 </div>
 
-<!-- 人物紹介 -->
 <h3 class="history-section-title">巻物 第二章 富樫氏の人物</h3>
 
 <div class="history-card">
@@ -959,7 +1084,6 @@ height:24px;
 </p>
 </div>
 
-<!-- ゆかりの場所 -->
 <h3 class="history-section-title">巻物 第三章 富樫氏ゆかりの場所</h3>
 
 <div class="history-card">
@@ -1034,7 +1158,6 @@ height:24px;
 </p>
 </div>
 
-<!-- 最後の巻物 -->
 <div class="scroll-title">
 <h3>富樫氏の歴史を未来へ</h3>
 <p>
@@ -1043,13 +1166,8 @@ height:24px;
 </p>
 </div>
 
-<button id="historyQuizButton">
-クイズに挑戦する
-</button>
-
-<button id="historyMapButton">
-地図で場所を確認する
-</button>
+<button id="historyQuizButton">クイズに挑戦する</button>
+<button id="historyMapButton">地図で場所を確認する</button>
 
 </div>
 </section>
@@ -1104,24 +1222,24 @@ height:24px;
 <div id="map"></div>
 
 <div class="map-info">
-<h3>📍 スポット</h3>
+<h3>スポット</h3>
 <p>地図上のピンをタップすると、各場所の情報を見ることができます。</p>
 <p>赤いマーカーは現在地、青いマーカーはスポットです。</p>
 <p>青いマーカーをタップすると、現在地から選択した場所までのルートを表示します。</p>
 </div>
 
-<button id="locationButton">📍 現在地を取得</button>
+<button id="locationButton">現在地を取得</button>
 
 <div class="spot-list">
 <h3>スポット一覧</h3>
-<p>📍 富樫館跡</p>
-<p>📍 守護所・富樫館跡</p>
-<p>📍 布市神社</p>
-<p>📍 大乗寺跡</p>
-<p>📍 野々市市郷土資料館・ふるさと歴史館</p>
-<p>📍 高尾城跡</p>
-<p>📍 伝燈寺</p>
-<p>📍 御廟谷</p>
+<p>富樫館跡</p>
+<p>守護所・富樫館跡</p>
+<p>布市神社</p>
+<p>大乗寺跡</p>
+<p>野々市市郷土資料館・ふるさと歴史館</p>
+<p>高尾城跡</p>
+<p>伝燈寺</p>
+<p>御廟谷</p>
 </div>
 
 </div>
@@ -1172,6 +1290,27 @@ height:24px;
 
 </main>
 
+<!-- ニックネーム登録モーダル -->
+<div id="nicknameModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="nicknameModalTitle">
+<div class="modal-card">
+<h2 id="nicknameModalTitle">ニックネームを登録</h2>
+<p>スタンプラリーで使うニックネームを入力してください（1〜12文字）。</p>
+<input type="text" id="nicknameInput" class="modal-input" maxlength="12" placeholder="例：とがし太郎">
+<p id="nicknameError" class="modal-error"></p>
+<button type="button" id="saveNicknameBtn" class="modal-primary-btn">はじめる</button>
+</div>
+</div>
+
+<!-- ポイント獲得ポップアップ -->
+<div id="pointPopupModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pointPopupTitle">
+<div class="modal-card">
+<h2 id="pointPopupTitle">ポイント獲得</h2>
+<div class="point-popup-badge" id="pointPopupAmount">+0 pt</div>
+<p id="pointPopupDetail"></p>
+<button type="button" id="closePointPopupBtn" class="modal-primary-btn">OK</button>
+</div>
+</div>
+
 <!-- 下部メニュー -->
 <nav class="bottom-navigation">
 
@@ -1190,7 +1329,6 @@ height:24px;
 <span>スキャン</span>
 </button>
 
-<!-- 家紋アイコン -->
 <button id="navHistory" aria-label="歴史">
 <svg viewBox="0 0 40 40">
 <circle cx="20" cy="20" r="16"/>
@@ -1204,7 +1342,6 @@ height:24px;
 <span>歴史</span>
 </button>
 
-<!-- 交差した二本の刀 -->
 <button id="navQuiz" aria-label="クイズ">
 <svg viewBox="0 0 40 40">
 <path d="M5 4L30 29"/>
@@ -1252,7 +1389,7 @@ height:24px;
 // ================================================
 
 const SUPABASE_URL = 'https://agglqfsruxlnwdxychhi.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Z6VK4206M95QNt1cUMkrlQ_6AzS_Vj0';
+const SUPABASE_ANON_KEY = 'ここにpublishableキーまたはanonキーを貼り付け';
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -1270,10 +1407,76 @@ return id;
 
 const deviceId = getDeviceId();
 
+// ニックネーム
+let nickname = localStorage.getItem('togashi_nickname') || '';
+
+function updateNicknameDisplay(){
+document.getElementById('displayNickname').textContent = nickname || '未設定';
+}
+
+function openNicknameModal(){
+const modal = document.getElementById('nicknameModal');
+const input = document.getElementById('nicknameInput');
+const errorEl = document.getElementById('nicknameError');
+input.value = nickname;
+errorEl.textContent = '';
+modal.classList.add('show');
+setTimeout(() => input.focus(), 50);
+}
+
+function closeNicknameModal(){
+document.getElementById('nicknameModal').classList.remove('show');
+}
+
+async function saveNickname(){
+const input = document.getElementById('nicknameInput');
+const errorEl = document.getElementById('nicknameError');
+const value = input.value.trim();
+
+if(!value){
+errorEl.textContent = 'ニックネームを入力してください。';
+return;
+}
+if(value.length > 12){
+errorEl.textContent = '12文字以内で入力してください。';
+return;
+}
+
+nickname = value;
+localStorage.setItem('togashi_nickname', nickname);
+updateNicknameDisplay();
+closeNicknameModal();
+await syncParticipantToSupabase();
+}
+
+document.getElementById('saveNicknameBtn').addEventListener('click', saveNickname);
+document.getElementById('editNicknameBtn').addEventListener('click', openNicknameModal);
+document.getElementById('nicknameInput').addEventListener('keydown', (e) => {
+if(e.key === 'Enter'){
+saveNickname();
+}
+});
+
+// ポイント獲得ポップアップ
+function showPointPopup(title, earnedPoints, detailText){
+document.getElementById('pointPopupTitle').textContent = title;
+document.getElementById('pointPopupAmount').textContent = '+' + earnedPoints + ' pt';
+document.getElementById('pointPopupDetail').textContent = detailText;
+document.getElementById('pointPopupModal').classList.add('show');
+if(navigator.vibrate){
+navigator.vibrate(100);
+}
+}
+
+document.getElementById('closePointPopupBtn').addEventListener('click', () => {
+document.getElementById('pointPopupModal').classList.remove('show');
+});
+
 // Supabaseへ現在の集計状態を保存（upsert）
 async function syncParticipantToSupabase(){
 const { error } = await sb.from('participants').upsert({
 device_id: deviceId,
+nickname: nickname || null,
 points: points,
 quiz_tickets: quizTickets,
 scanned_codes: [...scannedCodes],
@@ -1296,6 +1499,9 @@ const { data: user, error } = await sb
 
 if(error){
 console.error('Supabase取得エラー:', error);
+if(!nickname){
+openNicknameModal();
+}
 return;
 }
 
@@ -1304,15 +1510,24 @@ points = user.points ?? points;
 quizTickets = user.quiz_tickets ?? quizTickets;
 scannedCodes = new Set(user.scanned_codes || []);
 quizCorrectQuestions = user.quiz_correct_questions || [];
+if(user.nickname && !nickname){
+nickname = user.nickname;
+localStorage.setItem('togashi_nickname', nickname);
+}
 
 localStorage.setItem('points', points);
 localStorage.setItem('quizTickets', quizTickets);
 localStorage.setItem('scannedCodes', JSON.stringify([...scannedCodes]));
 localStorage.setItem('quizCorrectQuestions', JSON.stringify(quizCorrectQuestions));
 
+updateNicknameDisplay();
 updatePoints();
 }else{
 await syncParticipantToSupabase();
+}
+
+if(!nickname){
+openNicknameModal();
 }
 }
 
@@ -1506,6 +1721,17 @@ description:'富樫一族の墓所と伝えられる場所です。'
 
 ];
 
+const spotCodeNames = {
+togashi1:'富樫館跡',
+togashi2:'守護所・富樫館跡',
+togashi3:'布市神社',
+togashi4:'大乗寺跡',
+togashi5:'野々市市郷土資料館・ふるさと歴史館',
+togashi6:'高尾城跡',
+togashi7:'伝燈寺',
+togashi8:'御廟谷'
+};
+
 // ================================================
 // クイズデータ保存
 // ================================================
@@ -1638,51 +1864,23 @@ document.getElementById('homePointsButton').addEventListener('click',()=>showScr
 document.getElementById('homeRewardsButton').addEventListener('click',()=>showScreen('rewards'));
 
 // ================================================
-// 歴史画面のボタン
+// 歴史・クイズ・プロジェクト・ポイント画面のボタン
 // ================================================
 
-document.getElementById('historyQuizButton').addEventListener('click',()=>{
-showScreen('quizScreen');
-});
-
-document.getElementById('historyMapButton').addEventListener('click',()=>{
-showScreen('mapScreen');
-});
-
-// ================================================
-// クイズ画面のボタン
-// ================================================
-
-document.getElementById('quizScanButton').addEventListener('click',()=>{
-showScreen('scan');
-});
-
-document.getElementById('quizHistoryButton').addEventListener('click',()=>{
-showScreen('historyScreen');
-});
-
-// ================================================
-// 富樫プロジェクト
-// ================================================
+document.getElementById('historyQuizButton').addEventListener('click',()=>showScreen('quizScreen'));
+document.getElementById('historyMapButton').addEventListener('click',()=>showScreen('mapScreen'));
+document.getElementById('quizScanButton').addEventListener('click',()=>showScreen('scan'));
+document.getElementById('quizHistoryButton').addEventListener('click',()=>showScreen('historyScreen'));
 
 document.getElementById('togashiSiteButton').addEventListener('click',()=>{
 window.open('https://www.city.nonoichi.lg.jp/','_blank');
 });
 
-// ================================================
-// ポイント画面
-// ================================================
-
-document.getElementById('pointsScanButton').addEventListener('click',()=>{
-showScreen('scan');
-});
-
-document.getElementById('pointsRewardButton').addEventListener('click',()=>{
-showScreen('rewards');
-});
+document.getElementById('pointsScanButton').addEventListener('click',()=>showScreen('scan'));
+document.getElementById('pointsRewardButton').addEventListener('click',()=>showScreen('rewards'));
 
 // ================================================
-// カメラ起動
+// カメラ起動・停止・切り替え
 // ================================================
 
 async function startCamera(){
@@ -1753,10 +1951,6 @@ document.getElementById('startBtn').disabled=cameraRunning;
 
 }
 
-// ================================================
-// カメラ停止
-// ================================================
-
 async function stopCamera(){
 
 if(!scanner||!cameraRunning||cameraBusy)return;
@@ -1781,10 +1975,6 @@ document.getElementById('startBtn').disabled=cameraRunning;
 document.getElementById('stopBtn').disabled=cameraRunning;
 
 }
-
-// ================================================
-// カメラ切り替え
-// ================================================
 
 async function changeCamera(mode){
 
@@ -1813,20 +2003,10 @@ await startCamera();
 
 }
 
-// ================================================
-// カメラボタン
-// ================================================
-
 document.getElementById('startBtn').addEventListener('click',startCamera);
 document.getElementById('stopBtn').addEventListener('click',stopCamera);
-
-document.getElementById('backCameraBtn').addEventListener('click',()=>{
-changeCamera('environment');
-});
-
-document.getElementById('frontCameraBtn').addEventListener('click',()=>{
-changeCamera('user');
-});
+document.getElementById('backCameraBtn').addEventListener('click',()=>changeCamera('environment'));
+document.getElementById('frontCameraBtn').addEventListener('click',()=>changeCamera('user'));
 
 // ================================================
 // 二次元バーコード読み取り
@@ -1863,6 +2043,7 @@ return;
 scannedCodes.add(code);
 
 const earnedPoints=Math.floor(Math.random()*3)+3;
+const spotName=spotCodeNames[code]||code;
 
 points+=earnedPoints;
 quizTickets+=1;
@@ -1887,8 +2068,14 @@ if(error) console.error('scan_logs保存エラー:', error);
 syncParticipantToSupabase();
 
 document.getElementById('cameraMessage').textContent=
-code+' の読み取り成功！ '+earnedPoints+
+spotName+'（'+code+'）の読み取り成功！ '+earnedPoints+
 'ポイント獲得しました！ クイズの回答権を1回分獲得しました！';
+
+showPointPopup(
+'スタンプ獲得',
+earnedPoints,
+spotName+' のチェックインが完了しました。クイズの回答権を1回分獲得しました。現在のポイント：'+points+' pt'
+);
 
 setTimeout(()=>{
 scanProcessing=false;
@@ -2020,10 +2207,13 @@ const resultBox=document.createElement('div');
 
 if(isCorrect){
 
+let earnedFromQuiz=0;
+
 if(!quizCorrectQuestions.includes(question.id)){
 
 quizCorrectQuestions.push(question.id);
 points+=3;
+earnedFromQuiz=3;
 localStorage.setItem('points',points);
 
 }
@@ -2034,6 +2224,14 @@ resultBox.innerHTML=
 '<strong>正解です！ 3ポイント獲得！</strong><br>'+
 '正解：'+question.choices[question.answer]+
 '<br><br>'+question.explanation;
+
+if(earnedFromQuiz>0){
+showPointPopup(
+'クイズ正解',
+earnedFromQuiz,
+'問題'+question.id+'に正解しました。現在のポイント：'+points+' pt'
+);
+}
 
 }else{
 
@@ -2183,10 +2381,6 @@ message.textContent=rewardName+'と交換しました！';
 
 }
 
-// ================================================
-// 景品ボタン
-// ================================================
-
 document.getElementById('reward20Button').addEventListener('click',()=>{
 exchangeReward('協力店で使用できる商品券',20);
 });
@@ -2194,10 +2388,6 @@ exchangeReward('協力店で使用できる商品券',20);
 document.getElementById('reward10Button').addEventListener('click',()=>{
 exchangeReward('オリジナルグッズ',10);
 });
-
-// ================================================
-// 交換履歴
-// ================================================
 
 function updateHistory(){
 
@@ -2229,7 +2419,7 @@ list.appendChild(li);
 }
 
 // ================================================
-// 地図を初期化
+// 地図・ルート案内・現在地取得
 // ================================================
 
 function initializeMap(){
@@ -2253,13 +2443,11 @@ attribution:'&copy; OpenStreetMap contributors'
 }
 ).addTo(map);
 
-// 8か所のピン
-
 spotsData.forEach(function(spot){
 
 const popupContent=
 '<div style="min-width:220px;max-width:300px;">'+
-'<h3 style="margin:0 0 8px;">📍 '+spot.name+'</h3>'+
+'<h3 style="margin:0 0 8px;">'+spot.name+'</h3>'+
 '<p style="margin:5px 0;"><strong>場所</strong><br>'+spot.address+'</p>'+
 '<p style="margin:5px 0;line-height:1.6;"><strong>説明</strong><br>'+spot.description+'</p>'+
 '</div>';
@@ -2291,10 +2479,6 @@ map.fitBounds(spotBounds,{padding:[30,30]});
 getUserLocation();
 
 }
-
-// ================================================
-// ルート案内
-// ================================================
 
 function drawRouteToSpot(spot){
 
@@ -2376,10 +2560,6 @@ message.textContent=
 
 }
 
-// ================================================
-// 現在地取得
-// ================================================
-
 function getUserLocation(targetSpot=null){
 
 const message=document.getElementById('locationMessage');
@@ -2425,7 +2605,7 @@ iconAnchor:[16,42],
 popupAnchor:[0,-38]
 })
 }
-).addTo(map).bindPopup('📍 現在地');
+).addTo(map).bindPopup('現在地');
 
 }
 
@@ -2456,13 +2636,7 @@ maximumAge:0
 
 }
 
-// ================================================
-// 現在地ボタン
-// ================================================
-
-document.getElementById('locationButton').addEventListener('click',()=>{
-getUserLocation();
-});
+document.getElementById('locationButton').addEventListener('click',()=>getUserLocation());
 
 // ================================================
 // リセット機能
@@ -2471,12 +2645,13 @@ getUserLocation();
 document.getElementById('resetButton').addEventListener('click', async function(){
 
 const result=confirm(
-'ポイント、読み取り履歴、景品交換履歴、クイズの回答履歴をすべてリセットします。よろしいですか？'
+'ポイント、読み取り履歴、景品交換履歴、クイズの回答履歴、ニックネームをすべてリセットします。よろしいですか？'
 );
 
 if(!result)return;
 
 points=0;
+nickname='';
 scannedCodes.clear();
 exchangeHistory=[];
 
@@ -2485,6 +2660,7 @@ quizCorrectQuestions=[];
 quizAnswerHistory=[];
 currentQuizQuestion=null;
 
+localStorage.removeItem('togashi_nickname');
 localStorage.removeItem('points');
 localStorage.removeItem('scannedCodes');
 localStorage.removeItem('exchangeHistory');
@@ -2493,19 +2669,19 @@ localStorage.removeItem('quizTickets');
 localStorage.removeItem('quizCorrectQuestions');
 localStorage.removeItem('quizAnswerHistory');
 
+updateNicknameDisplay();
 updatePoints();
 updateHistory();
 updateQuizHistory();
 renderQuiz();
 
 document.getElementById('exchangeMessage').textContent='';
-
-document.getElementById('cameraMessage').textContent=
-'データをリセットしました。';
+document.getElementById('cameraMessage').textContent='データをリセットしました。';
 
 await sb.from('participants').delete().eq('device_id', deviceId);
 
 alert('データをリセットしました。');
+openNicknameModal();
 
 });
 
@@ -2513,6 +2689,7 @@ alert('データをリセットしました。');
 // 初期設定
 // ================================================
 
+updateNicknameDisplay();
 updatePoints();
 updateHistory();
 updateQuizHistory();
