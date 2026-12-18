@@ -1,1462 +1,2528 @@
 <!DOCTYPE html>
 <html lang="ja">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="富樫デジタルスタンプラリー">
-  <meta name="theme-color" content="#2563eb">
-  <title>富樫デジタルスタンプラリー</title>
-
-  <!-- Google Fonts: Inter & Noto Sans JP -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-
-  <!-- Supabase JS Client -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-  <!-- 二次元バーコード読み取り (html5-qrcode) -->
-  <script src="https://unpkg.com/html5-qrcode"></script>
-
-  <!-- Leaflet 地図 -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <style>
-    :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --primary-light: #eff6ff;
-      --success: #10b981;
-      --success-light: #ecfdf5;
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --text-main: #0f172a;
-      --text-sub: #64748b;
-      --border: #e2e8f0;
-      --danger: #ef4444;
-      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
-      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.04);
-      --radius-sm: 8px;
-      --radius-md: 16px;
-      --radius-lg: 24px;
-      --radius-full: 9999px;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      margin: 0;
-      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--text-main);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-      padding: env(safe-area-inset-top, 16px) 20px 12px;
-      text-align: center;
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--text-main);
-    }
-
-    main {
-      max-width: 540px;
-      margin: 0 auto;
-      padding: 20px 16px calc(84px + env(safe-area-inset-bottom, 24px));
-    }
-
-    .screen {
-      display: none;
-      opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .screen.active {
-      display: block;
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .card {
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      padding: 24px 20px;
-      box-shadow: var(--shadow-md);
-      border: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-
-    .card h2 {
-      margin-top: 0;
-      margin-bottom: 8px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .card p.desc {
-      color: var(--text-sub);
-      font-size: 0.875rem;
-      line-height: 1.6;
-      margin-top: 0;
-      margin-bottom: 20px;
-    }
-
-    .progress-card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 14px 16px;
-      margin-bottom: 16px;
-    }
-
-    .progress-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin-bottom: 8px;
-      font-size: 0.85rem;
-    }
-
-    .progress-title {
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .progress-ratio {
-      font-weight: 700;
-      color: var(--primary);
-    }
-
-    .progress-track {
-      width: 100%;
-      height: 10px;
-      background: #e2e8f0;
-      border-radius: var(--radius-full);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%);
-      border-radius: var(--radius-full);
-      transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .progress-fill.completed {
-      background: linear-gradient(90deg, var(--success) 0%, #34d399 100%);
-    }
-
-    .points-box {
-      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
-      border: 1px solid #bfdbfe;
-      border-radius: var(--radius-md);
-      padding: 20px;
-      text-align: center;
-      margin-bottom: 20px;
-    }
-
-    .points-label {
-      font-size: 0.8rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #1e40af;
-      margin-bottom: 4px;
-    }
-
-    .points-value {
-      font-size: 2.5rem;
-      font-weight: 800;
-      color: var(--primary);
-      line-height: 1;
-      display: inline-block;
-    }
-
-    .points-unit {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: var(--primary);
-      margin-left: 4px;
-    }
-
-    button {
-      font-family: inherit;
-      outline: none;
-      border: none;
-      cursor: pointer;
-      font-weight: 600;
-      border-radius: var(--radius-md);
-      transition: all 0.15s ease;
-      touch-action: manipulation;
-    }
-
-    .btn-primary {
-      width: 100%;
-      background: var(--primary);
-      color: white;
-      padding: 14px 18px;
-      font-size: 0.95rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 4px 0 rgba(37, 99, 235, 0.2);
-      margin-bottom: 10px;
-    }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-      background: var(--primary-dark);
-    }
-
-    .btn-primary:disabled {
-      background: #cbd5e1;
-      color: #94a3b8;
-      box-shadow: none;
-      cursor: not-allowed;
-      transform: none;
-    }
-
-    .btn-outline {
-      width: 100%;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text-main);
-      padding: 14px 18px;
-      font-size: 0.95rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: var(--shadow-sm);
-      margin-bottom: 10px;
-    }
-
-    .btn-outline:active {
-      background: #f1f5f9;
-      transform: scale(0.98);
-    }
-
-    .btn-danger {
-      width: 100%;
-      background: transparent;
-      color: var(--danger);
-      border: 1px dashed var(--danger);
-      padding: 12px;
-      font-size: 0.85rem;
-      margin-top: 10px;
-    }
-
-    .btn-danger:active {
-      background: #fef2f2;
-    }
-
-    .btn-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    #reader {
-      width: 100%;
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      margin-bottom: 16px;
-      border: 1px solid var(--border);
-      background: #000;
-    }
-
-    .message {
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: var(--primary);
-      min-height: 20px;
-      margin: 12px 0;
-      text-align: center;
-    }
-
-    #map {
-      width: 100%;
-      height: 380px;
-      border-radius: var(--radius-md);
-      margin-top: 12px;
-      border: 1px solid var(--border);
-    }
-
-    .map-pin {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: white;
-      font-weight: 700;
-      font-size: 13px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-      border: 2px solid white;
-    }
-
-    .map-pin.unvisited {
-      background: var(--primary);
-    }
-
-    .map-pin.visited {
-      background: var(--success);
-    }
-
-    .user-pin {
-      width: 16px;
-      height: 16px;
-      background: #3b82f6;
-      border-radius: 50%;
-      border: 3px solid white;
-      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.35);
-    }
-
-    .spot-list {
-      margin-top: 16px;
-      border-top: 1px solid var(--border);
-      padding-top: 12px;
-    }
-
-    .spot-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      background: var(--bg);
-      border-radius: var(--radius-sm);
-      margin-bottom: 6px;
-      font-size: 0.875rem;
-      font-weight: 500;
-    }
-
-    .spot-item-name {
-      display: flex;
-      align-items: center;
-    }
-
-    .spot-item-name::before {
-      content: "";
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: var(--primary);
-      margin-right: 10px;
-    }
-
-    .spot-item.visited .spot-item-name::before {
-      background-color: var(--success);
-    }
-
-    .badge-status {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: var(--radius-full);
-    }
-
-    .badge-status.visited {
-      background: var(--success-light);
-      color: #065f46;
-    }
-
-    .badge-status.unvisited {
-      background: #f1f5f9;
-      color: var(--text-sub);
-    }
-
-    .reward-card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 16px;
-      margin-bottom: 12px;
-      background: var(--surface);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .reward-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-    }
-
-    .reward-header h3 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
-    }
-
-    .reward-cost {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--primary);
-      background: var(--primary-light);
-      padding: 3px 8px;
-      border-radius: var(--radius-full);
-      white-space: nowrap;
-    }
-
-    .history-card {
-      margin-top: 20px;
-      background: var(--bg);
-      border-radius: var(--radius-md);
-      padding: 14px;
-    }
-
-    .history-card h4 {
-      margin: 0 0 10px;
-      font-size: 0.9rem;
-      color: var(--text-sub);
-    }
-
-    .history-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      font-size: 0.8rem;
-      color: var(--text-sub);
-    }
-
-    .history-list li {
-      padding: 6px 0;
-      border-bottom: 1px dashed var(--border);
-    }
-
-    .history-list li:last-child {
-      border-bottom: none;
-    }
-
-    nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 2000;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-top: 1px solid rgba(226, 232, 240, 0.8);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.03);
-    }
-
-    .nav-btn {
-      background: transparent;
-      border: none;
-      padding: 4px 0 2px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      color: var(--text-sub);
-      border-radius: var(--radius-sm);
-      transition: color 0.15s ease;
-      min-height: 48px;
-    }
-
-    .nav-btn svg {
-      width: 22px;
-      height: 22px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      transition: transform 0.15s ease;
-    }
-
-    .nav-btn .label {
-      font-size: 0.65rem;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-
-    .nav-btn:active svg {
-      transform: scale(0.9);
-    }
-
-    .nav-btn.selected {
-      color: var(--primary);
-    }
-
-    .nav-btn.selected .label {
-      font-weight: 700;
-    }
-
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 3000;
-      padding: 20px;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-    }
-
-    .modal-overlay.active {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    .modal-card {
-      background: var(--surface);
-      width: 100%;
-      max-width: 340px;
-      border-radius: var(--radius-lg);
-      padding: 28px 24px 20px;
-      text-align: center;
-      box-shadow: var(--shadow-lg);
-      border: 1px solid var(--border);
-      transform: scale(0.92);
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .modal-overlay.active .modal-card {
-      transform: scale(1);
-    }
-
-    .modal-spot {
-      font-size: 0.9rem;
-      font-weight: 600;
-      color: var(--text-sub);
-      margin-bottom: 6px;
-    }
-
-    .modal-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text-main);
-      margin: 0 0 16px;
-    }
-
-    .modal-earned {
-      font-size: 2.75rem;
-      font-weight: 800;
-      color: var(--primary);
-      line-height: 1;
-      margin-bottom: 4px;
-    }
-
-    .modal-earned-sub {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--primary-dark);
-      margin-bottom: 20px;
-    }
-
-    .modal-total {
-      font-size: 0.85rem;
-      color: var(--text-sub);
-      background: var(--bg);
-      padding: 10px;
-      border-radius: var(--radius-sm);
-      margin-bottom: 20px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="富樫デジタルスタンプラリー">
+<meta name="theme-color" content="#3498db">
+<title>富樫デジタルスタンプラリー</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css">
+<script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+box-sizing:border-box;
+-webkit-tap-highlight-color:transparent;
+}
+
+:root{
+--primary:#2563eb;
+--primary-dark:#1d4ed8;
+--primary-light:#eff6ff;
+--success:#10b981;
+--bg:#f8fafc;
+--surface:#fff;
+--text-main:#0f172a;
+--text-sub:#64748b;
+--border:#e2e8f0;
+--danger:#ef4444;
+--shadow-sm:0 1px 2px rgb(0 0 0 / .05);
+--shadow-md:0 4px 12px rgb(15 23 42 / .06);
+--radius-md:16px;
+--radius-lg:24px;
+}
+
+html{
+min-height:100%;
+background:var(--bg);
+}
+
+body{
+min-height:100vh;
+margin:0;
+font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
+font-size:16px;
+background:radial-gradient(circle at 8% 8%,#dbeafe 0,transparent 28%),var(--bg);
+color:var(--text-main);
+}
+
+header{
+position:sticky;
+top:0;
+z-index:1000;
+padding:16px;
+color:var(--text-main);
+text-align:center;
+background:rgb(255 255 255 / 90%);
+border-bottom:1px solid var(--border);
+box-shadow:var(--shadow-sm);
+backdrop-filter:blur(14px);
+}
+
+header h1{
+margin:0;
+font-size:1.15rem;
+font-weight:800;
+}
+
+main{
+width:100%;
+max-width:540px;
+margin:0 auto;
+padding:20px 16px 120px;
+}
+
+.screen{display:none}
+.screen.active{
+display:block;
+animation:screenAppear .24s ease-out;
+}
+
+@keyframes screenAppear{
+from{opacity:0;transform:translateY(6px)}
+to{opacity:1;transform:translateY(0)}
+}
+
+.card{
+width:100%;
+margin:0 auto 16px;
+padding:25px 20px;
+background:var(--surface);
+border:1px solid var(--border);
+border-radius:var(--radius-lg);
+box-shadow:var(--shadow-md);
+}
+
+.card h2{
+margin:0 0 12px;
+font-size:1.35rem;
+font-weight:800;
+}
+
+.card p{
+color:var(--text-sub);
+line-height:1.75;
+font-size:1rem;
+}
+
+button{
+min-height:46px;
+margin:6px 0;
+padding:12px 16px;
+border:1px solid transparent;
+border-radius:14px;
+background:var(--primary);
+color:white;
+font-size:1rem;
+font-weight:700;
+cursor:pointer;
+box-shadow:0 3px 8px rgb(37 99 235 / .16);
+}
+
+button:hover{background:var(--primary-dark)}
+
+button:disabled{
+background:#cbd5e1;
+color:#64748b;
+cursor:not-allowed;
+box-shadow:none;
+}
+
+#homeScanButton,
+#pointsScanButton,
+#reward20Button,
+#reward10Button{
+width:100%;
+}
+
+#homeMapButton,
+#homePointsButton,
+#homeRewardsButton,
+#homeHistoryButton,
+#homeQuizButton,
+#pointsRewardButton,
+#togashiSiteButton,
+#locationButton,
+#backCameraBtn,
+#frontCameraBtn{
+width:100%;
+background:var(--primary-light);
+color:var(--primary-dark);
+border-color:#bfdbfe;
+box-shadow:none;
+}
+
+#resetButton{
+width:100%;
+margin-top:16px;
+background:#fff1f2;
+color:#be123c;
+border-color:#fecdd3;
+box-shadow:none;
+}
+
+.points{
+display:inline-block;
+min-width:150px;
+margin:8px auto 20px;
+padding:14px 24px;
+color:var(--primary);
+background:linear-gradient(135deg,#eff6ff,#dbeafe);
+border:1px solid #bfdbfe;
+border-radius:18px;
+font-size:2.35rem;
+font-weight:850;
+text-align:center;
+}
+
+#home .points{
+display:block;
+width:100%;
+font-size:2.7rem;
+}
+
+#home .card>button{
+display:block;
+width:100%;
+}
+
+.spot-progress{
+width:100%;
+margin:15px 0 20px;
+padding:18px;
+background:#f8fafc;
+border:1px solid var(--border);
+border-radius:16px;
+text-align:left;
+}
+
+.spot-progress h3{
+margin:0 0 15px;
+font-size:1rem;
+}
+
+.spot-progress-info{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:10px;
+font-weight:bold;
+}
+
+#spotRate{
+color:#16a34a;
+font-size:1.7rem;
+}
+
+#spotCount{
+color:var(--text-sub);
+font-size:.85rem;
+}
+
+.progress-bar{
+width:100%;
+height:12px;
+background:#e2e8f0;
+border-radius:20px;
+overflow:hidden;
+}
+
+#spotProgressBar{
+width:0%;
+height:100%;
+background:#16a34a;
+border-radius:20px;
+transition:width .3s ease;
+}
+
+#reader{
+width:100%;
+max-width:400px;
+margin:18px auto;
+overflow:hidden;
+border:1px solid var(--border);
+border-radius:18px;
+background:#f1f5f9;
+}
+
+#startBtn,#stopBtn{
+width:calc(50% - 5px);
+}
+
+.message{
+min-height:28px;
+padding:10px 12px;
+border-radius:12px;
+background:#f1f5f9;
+color:var(--text-main);
+font-size:.95rem;
+line-height:1.6;
+overflow-wrap:anywhere;
+}
+
+#cameraMessage{text-align:center}
+
+#map{
+width:100%;
+height:500px;
+margin-top:16px;
+border:1px solid var(--border);
+border-radius:18px;
+z-index:1;
+}
+
+.map-info,.spot-list{
+margin-top:16px;
+padding:16px;
+background:#f1f5f9;
+border:1px solid var(--border);
+border-radius:16px;
+}
+
+.spot-list{background:white}
+
+.spot-list p{
+margin:0;
+padding:10px 4px;
+border-bottom:1px solid #f1f5f9;
+color:var(--text-main);
+}
+
+#points .card,#rewards .card{text-align:center}
+#points .points,#rewards .points{
+display:block;
+width:100%;
+}
+
+#points button{
+display:block;
+width:100%;
+}
+
+.reward{
+margin:16px 0;
+padding:20px 16px;
+background:#f8fafc;
+border:1px solid var(--border);
+border-radius:18px;
+box-shadow:var(--shadow-sm);
+}
+
+.reward h3{
+margin:0 0 10px;
+font-size:1.02rem;
+}
+
+.reward p{
+margin:8px 0 14px;
+font-weight:650;
+}
+
+.reward button{width:100%}
+
+.history{
+margin-top:22px;
+padding:16px;
+background:#f8fafc;
+border:1px solid var(--border);
+border-radius:16px;
+text-align:left;
+}
+
+.history ul{
+padding-left:20px;
+color:var(--text-sub);
+line-height:1.8;
+overflow-wrap:anywhere;
+}
+
+/* =================================
+   家紋アイコン・刀アイコン
+================================= */
+
+.menu-icon{
+display:inline-block;
+width:30px;
+height:30px;
+vertical-align:middle;
+margin-right:7px;
+}
+
+.bottom-icon{
+width:29px;
+height:29px;
+display:block;
+}
+
+/* =================================
+   歴史画面・巻物年表
+================================= */
+
+#historyScreen .card{
+background:#f4e5bd;
+border:3px solid #a87936;
+box-shadow:0 5px 15px rgb(83 55 25 / .15);
+}
+
+#historyScreen .card>h2{
+color:#68421e;
+text-align:center;
+font-size:1.5rem;
+}
+
+#historyScreen .card>p{
+color:#684b2b;
+}
+
+/* 巻物の表紙 */
+
+.scroll-title{
+position:relative;
+margin:25px 3px 35px;
+padding:30px 16px;
+text-align:center;
+color:#68421e;
+background:linear-gradient(135deg,#f9edce,#e5c78e,#f9edce);
+border:3px solid #9b713a;
+border-radius:12px;
+box-shadow:inset 0 0 20px rgb(120 75 25 / .18),0 5px 10px rgb(0 0 0 / .12);
+}
+
+.scroll-title::before,
+.scroll-title::after{
+content:"";
+position:absolute;
+left:-9px;
+right:-9px;
+height:17px;
+background:linear-gradient(90deg,#805323,#e0bd7c,#805323);
+border:2px solid #805323;
+border-radius:12px;
+}
+
+.scroll-title::before{top:-11px}
+.scroll-title::after{bottom:-11px}
+
+.scroll-title h3{
+margin:0 0 12px;
+font-size:1.5rem;
+}
+
+.scroll-title p{
+margin:0;
+color:#684b2b;
+}
+
+/* 年表の外側 */
+
+.timeline-scroll{
+position:relative;
+margin:35px 3px;
+padding:25px 15px;
+background:linear-gradient(135deg,#f9edce,#eed8a5,#f9edce);
+border:3px solid #a87936;
+border-radius:12px;
+box-shadow:inset 0 0 22px rgb(120 75 25 / .16),0 5px 12px rgb(80 50 15 / .12);
+}
+
+.timeline-scroll::before,
+.timeline-scroll::after{
+content:"";
+position:absolute;
+left:-9px;
+right:-9px;
+height:18px;
+background:linear-gradient(90deg,#805323,#e0bd7c,#805323);
+border:2px solid #805323;
+border-radius:12px;
+}
+
+.timeline-scroll::before{top:-12px}
+.timeline-scroll::after{bottom:-12px}
+
+.timeline-heading{
+margin:8px 0 25px;
+text-align:center;
+color:#754719;
+font-size:1.3rem;
+}
+
+/* 年表の縦線 */
+
+.timeline{
+position:relative;
+padding-left:25px;
+}
+
+.timeline::before{
+content:"";
+position:absolute;
+left:10px;
+top:8px;
+bottom:8px;
+width:3px;
+background:#a87936;
+border-radius:5px;
+}
+
+/* 年表の項目 */
+
+.timeline-item{
+position:relative;
+margin-bottom:27px;
+padding:17px 13px;
+background:rgb(255 248 225 / 75%);
+border:1px solid #c6a36c;
+border-radius:10px;
+box-shadow:0 3px 7px rgb(80 50 15 / .09);
+}
+
+.timeline-item:last-child{margin-bottom:5px}
+
+.timeline-item::before{
+content:"";
+position:absolute;
+left:-23px;
+top:20px;
+width:13px;
+height:13px;
+background:#8c5c28;
+border:3px solid #f4e5bd;
+border-radius:50%;
+box-shadow:0 0 0 2px #a87936;
+}
+
+.timeline-date{
+display:inline-block;
+margin-bottom:9px;
+padding:5px 12px;
+background:#8c5c28;
+color:white;
+border-radius:20px;
+font-size:.85rem;
+font-weight:800;
+}
+
+.timeline-item h3{
+margin:4px 0 10px;
+padding-bottom:8px;
+color:#754719;
+font-size:1.1rem;
+border-bottom:1px solid #c5a36b;
+}
+
+.timeline-item p{
+margin:0;
+color:#684b2b;
+font-size:.95rem;
+line-height:1.9;
+}
+
+.timeline-end{
+margin:25px 0 5px;
+padding:18px;
+text-align:center;
+color:#754719;
+background:#e6c98e;
+border:2px solid #a87936;
+border-radius:10px;
+font-weight:800;
+line-height:1.8;
+}
+
+.history-section-title{
+margin:35px 0 20px;
+padding:12px;
+text-align:center;
+color:#754719;
+background:#e6c98e;
+border:2px solid #b28a4e;
+border-radius:10px;
+font-size:1.15rem;
+}
+
+.history-card{
+position:relative;
+margin:25px 4px;
+padding:24px 19px;
+background:linear-gradient(135deg,#fff5d9,#f0dfb6);
+border:2px solid #b28a4e;
+border-radius:8px;
+box-shadow:0 4px 8px rgb(80 50 15 / .12);
+}
+
+.history-card h3{
+margin:8px 0 12px;
+color:#754719;
+font-size:1.12rem;
+border-bottom:1px solid #c5a36b;
+padding-bottom:8px;
+}
+
+.history-card p{
+color:#684b2b;
+line-height:2;
+}
+
+.history-tag{
+display:inline-block;
+margin-bottom:8px;
+padding:4px 11px;
+color:#70451d;
+background:#e6c98e;
+border:1px solid #b28a4e;
+border-radius:20px;
+font-size:.8rem;
+font-weight:700;
+}
+
+#historyScreen button{
+display:block;
+width:100%;
+margin-top:15px;
+}
+
+/* =================================
+   クイズ画面
+================================= */
+
+.quiz-status{
+margin:14px 0;
+padding:15px;
+background:#eff6ff;
+border:1px solid #bfdbfe;
+border-radius:16px;
+text-align:center;
+}
+
+.quiz-status strong{
+color:#1d4ed8;
+font-size:1.5rem;
+}
+
+.quiz-question{
+margin:18px 0;
+padding:18px;
+background:#f8fafc;
+border:1px solid var(--border);
+border-radius:16px;
+}
+
+.quiz-question h3{
+margin:8px 0 16px;
+line-height:1.7;
+font-size:1.08rem;
+}
+
+.quiz-choice{
+display:block;
+width:100%;
+margin:10px 0;
+padding:14px;
+color:var(--text-main);
+background:white;
+border:1px solid #cbd5e1;
+box-shadow:none;
+text-align:left;
+line-height:1.5;
+}
+
+.quiz-choice:hover{
+color:#1d4ed8;
+background:#eff6ff;
+border-color:#93c5fd;
+}
+
+.quiz-result{
+margin-top:16px;
+padding:16px;
+border-radius:14px;
+line-height:1.8;
+}
+
+.quiz-result.correct{
+color:#166534;
+background:#dcfce7;
+border:1px solid #86efac;
+}
+
+.quiz-result.incorrect{
+color:#991b1b;
+background:#fee2e2;
+border:1px solid #fca5a5;
+}
+
+.quiz-result.neutral{
+color:var(--text-main);
+background:#f1f5f9;
+border:1px solid var(--border);
+}
+
+#quizHistoryList{
+padding-left:20px;
+line-height:1.8;
+color:var(--text-sub);
+}
+
+/* =================================
+   下部メニュー
+================================= */
+
+nav.bottom-navigation{
+position:fixed;
+right:0;
+bottom:0;
+left:0;
+z-index:2000;
+display:flex;
+justify-content:space-around;
+gap:0;
+padding:6px 2px calc(6px + env(safe-area-inset-bottom));
+background:rgb(255 255 255 / 97%);
+border-top:1px solid var(--border);
+box-shadow:0 -3px 12px rgb(15 23 42 / .06);
+backdrop-filter:blur(14px);
+}
+
+nav.bottom-navigation button{
+display:flex;
+flex:1;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+gap:4px;
+min-width:0;
+min-height:68px;
+margin:0;
+padding:6px 1px;
+border:0;
+border-radius:0;
+background:transparent;
+color:#64748b;
+font-size:11px;
+font-weight:600;
+line-height:1.2;
+box-shadow:none;
+white-space:nowrap;
+}
+
+nav.bottom-navigation button svg{
+display:block;
+width:26px;
+height:26px;
+fill:none;
+stroke:currentColor;
+stroke-width:2;
+stroke-linecap:round;
+stroke-linejoin:round;
+}
+
+nav.bottom-navigation button.selected{
+color:#2563eb;
+font-weight:700;
+}
+
+@media(max-width:380px){
+header h1{font-size:.98rem}
+main{padding-right:12px;padding-left:12px}
+.card{padding:21px 16px}
+nav.bottom-navigation button{
+font-size:10px;
+min-height:64px;
+}
+nav.bottom-navigation button svg{
+width:24px;
+height:24px;
+}
+}
+</style>
 </head>
 
 <body>
 
-  <header>
-    <h1>富樫デジタルスタンプラリー</h1>
-  </header>
-
-  <main>
-    <!-- ホーム画面 -->
-    <section id="home" class="screen active">
-      <div class="card">
-        <h2>ホーム</h2>
-        <p class="desc">二次元バーコードを読み取ってスポットを巡り、ポイントを集めましょう。</p>
-
-        <div class="progress-card">
-          <div class="progress-header">
-            <span class="progress-title">巡回達成度</span>
-            <span class="progress-ratio" id="progressRatio">0 / 8 箇所 (0%)</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="progressFill"></div>
-          </div>
-        </div>
-
-        <div class="points-box">
-          <div class="points-label">Current Points</div>
-          <span class="points-value" id="homePoints">0</span>
-          <span class="points-unit">pt</span>
-        </div>
-
-        <button id="homeScanButton" class="btn-primary">二次元バーコードを読み取る</button>
-        <button id="homeMapButton" class="btn-outline">スポットマップを開く</button>
-        <button id="homeRewardsButton" class="btn-outline">景品と交換する</button>
-        <button id="togashiSiteButton" class="btn-outline">富樫プロジェクトについて</button>
-        <button id="resetButton" class="btn-danger">データを初期化</button>
-      </div>
-    </section>
-
-    <!-- 二次元バーコード読み取り画面 -->
-    <section id="scan" class="screen">
-      <div class="card">
-        <h2>スキャン</h2>
-        <p class="desc">カメラを起動してスポットの二次元バーコードを映してください。</p>
-
-        <div class="btn-group">
-          <button id="backCameraBtn" class="btn-outline" style="margin: 0;">外カメラ</button>
-          <button id="frontCameraBtn" class="btn-outline" style="margin: 0;">内カメラ</button>
-        </div>
-
-        <div id="reader"></div>
-
-        <button id="startBtn" class="btn-primary">カメラを起動</button>
-        <button id="stopBtn" class="btn-outline" disabled>カメラを停止</button>
-
-        <p id="cameraMessage" class="message">カメラは停止中です。</p>
-
-        <div class="points-box" style="padding: 12px; margin-bottom: 0;">
-          <div class="points-label">現在のポイント</div>
-          <span class="points-value" id="scanPoints" style="font-size: 1.6rem;">0</span>
-          <span class="points-unit">pt</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 地図画面 -->
-    <section id="mapScreen" class="screen">
-      <div class="card">
-        <h2>スポットマップ</h2>
-        <p class="desc">青は未訪問、緑は訪問済みのスポットです。</p>
-
-        <p id="locationMessage" class="message">現在地を取得しています...</p>
-
-        <div id="map"></div>
-
-        <button id="locationButton" class="btn-outline" style="margin-top: 14px;">
-          現在地を再取得
-        </button>
-
-        <div class="spot-list">
-          <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-sub); margin-bottom: 8px;">スポット一覧</div>
-          <div id="spotListContainer"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ポイント確認画面 -->
-    <section id="points" class="screen">
-      <div class="card">
-        <h2>ポイント確認</h2>
-        <p class="desc">スポットを回ってポイントを貯めましょう。</p>
-
-        <div class="points-box">
-          <div class="points-label">Total Points</div>
-          <span class="points-value" id="totalPoints">0</span>
-          <span class="points-unit">pt</span>
-        </div>
-
-        <div style="background: var(--bg); padding: 14px; border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--text-sub); margin-bottom: 16px; line-height: 1.5;">
-          有効な二次元バーコードを読み取ると、1か所につき3〜5ポイント獲得できます。
-        </div>
-
-        <button id="pointsScanButton" class="btn-primary">二次元バーコードを読み取る</button>
-        <button id="pointsRewardButton" class="btn-outline">景品交換へ</button>
-      </div>
-    </section>
-
-    <!-- 景品交換画面 -->
-    <section id="rewards" class="screen">
-      <div class="card">
-        <h2>景品交換</h2>
-        <p class="desc">貯めたポイントをお好きな景品と交換できます。</p>
-        
-    <div class="points-box" style="padding: 14px;">
-      <div class="points-label">所持ポイント</div>
-      <span class="points-value" id="rewardPoints" style="font-size: 1.8rem;">0</span>
-      <span class="points-unit">pt</span>
-    </div>
-
-    <!-- 追加ここから：注意書き -->
-    <div style="background: #fef2f2; padding: 14px; border-radius: var(--radius-sm); font-size: 0.85rem; color: var(--danger); margin-bottom: 16px; line-height: 1.5; font-weight: 600; border: 1px solid #fca5a5;">
-      ※景品の交換はお一人様1回限りとさせていただきます。<br>
-      ※ブラウザの変更やキャッシュクリアによる複数回の交換はご遠慮ください。
-    </div>
-    <!-- 追加ここまで -->
-
-    <div class="reward-card">
-
-        </div>
-
-        <div class="reward-card">
-          <div class="reward-header">
-            <h3>協力店で使用できる商品券</h3>
-            <span class="reward-cost">20 pt</span>
-          </div>
-          <button id="reward20Button" class="btn-primary" style="margin-bottom: 0; padding: 10px;">交換する</button>
-        </div>
-
-        <div class="reward-card">
-          <div class="reward-header">
-            <h3>オリジナルキーホルダー</h3>
-            <span class="reward-cost">15 pt</span>
-          </div>
-          <button id="reward15Button" class="btn-primary" style="margin-bottom: 0; padding: 10px;">交換する</button>
-        </div>
-
-        <div class="reward-card">
-          <div class="reward-header">
-            <h3>オリジナルステッカー</h3>
-            <span class="reward-cost">10 pt</span>
-          </div>
-          <button id="reward10Button" class="btn-primary" style="margin-bottom: 0; padding: 10px;">交換する</button>
-        </div>
-
-        <p id="exchangeMessage" class="message"></p>
-
-        <div class="history-card">
-          <h4>交換履歴</h4>
-          <ul id="historyList" class="history-list"></ul>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- モーダルポップアップ -->
-  <div id="pointModal" class="modal-overlay">
-    <div class="modal-card">
-      <div id="modalSpotName" class="modal-spot">スポット来訪</div>
-      <h3 class="modal-title">ポイント獲得</h3>
-      <div id="modalEarnedPoints" class="modal-earned">+0</div>
-      <div class="modal-earned-sub">POINTS</div>
-      <div class="modal-total">現在の合計：<strong id="modalTotalPoints">0</strong> pt</div>
-      <button id="modalCloseBtn" class="btn-primary" style="margin-bottom: 0;">閉じる</button>
-    </div>
-  </div>
-
-  <!-- 下部固定メニュー -->
-  <nav>
-    <button id="navHome" class="nav-btn selected">
-      <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
-      <span class="label">ホーム</span>
-    </button>
-    <button id="navScan" class="nav-btn">
-      <svg viewBox="0 0 24 24"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M9 9h6v6H9z"/></svg>
-      <span class="label">スキャン</span>
-    </button>
-    <button id="navMap" class="nav-btn">
-      <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.5" fill="currentColor"/></svg>
-      <span class="label">マップ</span>
-    </button>
-    <button id="navPoints" class="nav-btn">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5h6a1.5 1.5 0 0 1 0 3H9h6a1.5 1.5 0 0 1 0 3H9"/></svg>
-      <span class="label">ポイント</span>
-    </button>
-    <button id="navRewards" class="nav-btn">
-      <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8a3 3 0 1 0-3-3c2 0 3 3 3 3zm0 0a3 3 0 1 1 3-3c-2 0-3 3-3 3z"/></svg>
-      <span class="label">景品</span>
-    </button>
-  </nav>
-
-  <script>
-    // ==================================================
-    // 1. Supabase 初期設定
-    // ★ご自身のProject URLとanon publicキーを設定してください★
-    // ==================================================
-    const SUPABASE_URL ='https://qotbznsfzrngimnheufv.supabase.co';
-    const SUPABASE_ANON_KEY ='sb_publishable_rK4lYVBmO3oPsgLjog4Q3A_PhKkq8m-';
-
-    let supabaseClient = null;
-    try {
-      if (
-        typeof window.supabase !== 'undefined' &&
-        SUPABASE_URL &&
-        SUPABASE_URL.startsWith('http') &&
-        !SUPABASE_URL.includes('YOUR_SUPABASE_URL') &&
-        SUPABASE_ANON_KEY &&
-        !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
-      ) {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      } else {
-        console.warn('Supabase接続情報が未設定のため、ローカル保存モードで動作します。');
-      }
-    } catch (e) {
-      console.error('Supabase初期化エラー（ローカル保存モードで起動）:', e);
-    }
-
-    // 状態管理
-    let userId = localStorage.getItem('togashi_user_id');
-    let points = Number(localStorage.getItem('points')) || 0;
-    let scannedCodes = new Set(JSON.parse(localStorage.getItem('scannedCodes') || '[]'));
-    let exchangeHistory = JSON.parse(localStorage.getItem('exchangeHistory') || '[]');
-
-    // 史跡マスタ（フォールバック用・修正済み正確座標）
-    const fallbackSpots = [
-      { id: 1, name: '富樫館跡', code: 'togashi1', lat: 36.5331, lng: 136.6188, address: '野々市市本町2丁目付近（布市神社境内）', description: '富樫氏歴代の居館跡と伝えられる場所です。布市神社境内に石碑が建てられています。' },
-      { id: 2, name: '守護所・富樫館跡', code: 'togashi2', lat: 36.5285, lng: 136.6202, address: '野々市市住吉町235番地2', description: '1335年に加賀の守護となった富樫高家の館で、政務を行った守護所でもあります。発掘調査によって館を囲む堀の一部が確認されています。' },
-      { id: 3, name: '布市神社', code: 'togashi3', lat: 36.5334, lng: 136.6184, address: '野々市市本町2丁目14-16', description: '富樫氏と関わりのある神社です。富樫氏ゆかりの場所として知られています。' },
-      { id: 4, name: '大乗寺跡', code: 'togashi4', lat: 36.5362, lng: 136.6136, address: '野々市市本町1丁目付近', description: '富樫氏と深い関係を持った大乗寺の旧跡です。大乗寺は野々市で発展した後、各地を経て現在の金沢市へ移りました。' },
-      { id: 5, name: '野々市市郷土資料館・ふるさと歴史館', code: 'togashi5', lat: 36.5306, lng: 136.6214, address: '郷土資料館：野々市市本町3丁目19番24号', description: '野々市市の歴史や文化財を学べる施設です。地域の歴史資料や出土品などを見ることができます。' },
-      { id: 6, name: '高尾城跡', code: 'togashi6', lat: 36.51426, lng: 136.63665, address: '石川県金沢市高尾町', description: '富樫氏の詰城とされる山城跡です。富樫政親が一向一揆との戦いの際に立て籠もった場所として知られています。' },
-      { id: 7, name: '伝燈寺', code: 'togashi7', lat: 36.56752, lng: 136.71550, address: '石川県金沢市伝燈寺町付近', description: '富樫氏と関わりのある寺院です。富樫氏ゆかりの歴史を伝える場所の一つです。' },
-      { id: 8, name: '御廟谷', code: 'togashi8', lat: 36.50456, lng: 136.62800, address: '石川県金沢市額谷町付近', description: '富樫氏の墓所と伝えられる場所です。富樫氏の歴史を知ることができる場所の一つです。' }
-    ];
-    let spotsData = [...fallbackSpots];
-
-    // カメラ・マップ制御変数
-    let scanner = null;
-    let cameraRunning = false;
-    let currentCamera = 'environment';
-    let cameraBusy = false;
-    let scanProcessing = false;
-    let map = null;
-    let userMarker = null;
-    let mapMarkers = [];
-
-    // ==================================================
-    // 2. 安全なイベント登録ヘルパー関数
-    // ==================================================
-    function safeAddListener(id, event, handler) {
-      const el = document.getElementById(id);
-      if (el) {
-        el.addEventListener(event, handler);
-      } else {
-        console.warn(`Element #${id} not found.`);
-      }
-    }
-
-    // ==================================================
-    // 3. 画面切り替え & 表示更新
-    // ==================================================
-    function showScreen(screenName) {
-      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-      const target = document.getElementById(screenName);
-      if (target) target.classList.add('active');
-
-      document.querySelectorAll('nav button').forEach(b => b.classList.remove('selected'));
-      const navMap = {
-        home: 'navHome',
-        scan: 'navScan',
-        mapScreen: 'navMap',
-        points: 'navPoints',
-        rewards: 'navRewards'
-      };
-      const selectedBtn = document.getElementById(navMap[screenName]);
-      if (selectedBtn) selectedBtn.classList.add('selected');
-
-      if (screenName !== 'scan' && cameraRunning) {
-        stopCamera();
-      }
-
-      if (screenName === 'mapScreen') {
-        setTimeout(() => {
-          initializeMap();
-          if (map) {
-            map.invalidateSize();
-            refreshMapPins();
-          }
-        }, 120);
-      }
-
-      updatePoints();
-    }
-
-    function updatePoints() {
-      const elIds = ['homePoints', 'scanPoints', 'totalPoints', 'rewardPoints'];
-      elIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = points;
-      });
-
-      const totalCount = spotsData.length || 8;
-      const visitedCount = scannedCodes.size;
-      const percentage = Math.round((visitedCount / totalCount) * 100);
-
-      const ratioEl = document.getElementById('progressRatio');
-      const fillEl = document.getElementById('progressFill');
-
-      if (ratioEl) ratioEl.textContent = `${visitedCount} / ${totalCount} 箇所 (${percentage}%)`;
-      if (fillEl) {
-        fillEl.style.width = `${percentage}%`;
-        if (percentage === 100) {
-          fillEl.classList.add('completed');
-          if (ratioEl) ratioEl.textContent = '制覇完了！ (100%)';
-        } else {
-          fillEl.classList.remove('completed');
-        }
-      }
-
-      updateSpotListUI();
-    }
-
-    // モーダルポップアップ
-    function openPointModal(spotName, earnedPoints, totalPoints) {
-      const nameEl = document.getElementById('modalSpotName');
-      const earnedEl = document.getElementById('modalEarnedPoints');
-      const totalEl = document.getElementById('modalTotalPoints');
-      const modal = document.getElementById('pointModal');
-
-      if (nameEl) nameEl.textContent = spotName;
-      if (earnedEl) earnedEl.textContent = `+${earnedPoints}`;
-      if (totalEl) totalEl.textContent = totalPoints;
-      if (modal) modal.classList.add('active');
-    }
-
-    function closePointModal() {
-      const modal = document.getElementById('pointModal');
-      if (modal) modal.classList.remove('active');
-    }
-
-    // ==================================================
-    // 4. アプリ起動とSupabaseデータの安全な同期
-    // ==================================================
-    async function initApp() {
-      if (!supabaseClient) {
-        updatePoints();
-        updateHistory();
-        return;
-      }
-
-      try {
-        // スポットマスタの同期
-        const { data: dbSpots, error: spotErr } = await supabaseClient
-          .from('spots')
-          .select('*')
-          .order('id', { ascending: true });
-        if (!spotErr && dbSpots && dbSpots.length > 0) {
-          spotsData = dbSpots;
-        }
-
-        // ユーザーアカウントの作成または復元
-        if (!userId) {
-          const { data, error } = await supabaseClient
-            .from('users')
-            .insert([{ total_points: points }])
-            .select()
-            .single();
-
-          if (!error && data) {
-            userId = data.id;
-            localStorage.setItem('togashi_user_id', userId);
-            points = data.total_points;
-          }
-        } else {
-          const { data: userData } = await supabaseClient
-            .from('users')
-            .select('total_points')
-            .eq('id', userId)
-            .single();
-
-          if (userData) {
-            points = userData.total_points;
-            localStorage.setItem('points', points);
-          }
-
-          // 訪問済みスポットの復元
-          const { data: stampLogs } = await supabaseClient
-            .from('stamp_logs')
-            .select('spot_id, spots(code)')
-            .eq('user_id', userId);
-
-          if (stampLogs) {
-            stampLogs.forEach(log => {
-              const code = log.spots?.code || `togashi${log.spot_id}`;
-              scannedCodes.add(code);
-            });
-            localStorage.setItem('scannedCodes', JSON.stringify([...scannedCodes]));
-          }
-
-          // 景品交換履歴の復元
-          const { data: exLogs } = await supabaseClient
-            .from('exchange_logs')
-            .select('*')
-            .eq('user_id', userId)
-            .order('exchanged_at', { ascending: false });
-
-          if (exLogs) {
-            exchangeHistory = exLogs.map(item => ({
-              name: item.reward_name,
-              points: item.points_spent,
-              date: new Date(item.exchanged_at).toLocaleString('ja-JP')
-            }));
-            localStorage.setItem('exchangeHistory', JSON.stringify(exchangeHistory));
-          }
-        }
-      } catch (err) {
-        console.warn('Supabaseとの同期中に例外が発生しました（ローカルデータを使用します）:', err);
-      }
-
-      updatePoints();
-      updateHistory();
-      if (map) refreshMapPins();
-    }
-
-    // ==================================================
-    // 5. カメラ・二次元バーコード読み取り
-    // ==================================================
-    async function startCamera() {
-      if (cameraBusy || cameraRunning) return;
-      const msg = document.getElementById('cameraMessage');
-
-      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        if (msg) msg.textContent = 'カメラを使用するにはHTTPS環境で開いてください。';
-        return;
-      }
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        if (msg) msg.textContent = 'カメラを利用できません。HTTPS接続と権限を確認してください。';
-        return;
-      }
-      if (typeof Html5Qrcode === 'undefined') {
-        if (msg) msg.textContent = 'スキャンライブラリの読み込みに失敗しました。';
-        return;
-      }
-
-      cameraBusy = true;
-      const startBtn = document.getElementById('startBtn');
-      const stopBtn = document.getElementById('stopBtn');
-      if (startBtn) startBtn.disabled = true;
-      if (msg) msg.textContent = 'カメラを起動しています...';
-
-      try {
-        if (!scanner) scanner = new Html5Qrcode('reader');
-        await scanner.start(
-          { facingMode: currentCamera },
-          {
-            fps: 15,
-            qrbox: (w, h) => {
-              const size = Math.floor(Math.min(w, h) * 0.75);
-              return { width: size, height: size };
-            }
-          },
-          onScanSuccess,
-          () => {}
-        );
-        cameraRunning = true;
-        if (stopBtn) stopBtn.disabled = false;
-        if (msg) msg.textContent = currentCamera === 'environment' ? '外カメラで読み取り中です。' : '内カメラで読み取り中です。';
-      } catch (error) {
-        console.error(error);
-        if (msg) msg.textContent = 'カメラを起動できません。設定から許可を確認してください。';
-      }
-      cameraBusy = false;
-      if (startBtn) startBtn.disabled = cameraRunning;
-    }
-
-    async function stopCamera() {
-      if (!scanner || !cameraRunning || cameraBusy) return;
-      cameraBusy = true;
-      const startBtn = document.getElementById('startBtn');
-      const stopBtn = document.getElementById('stopBtn');
-      const msg = document.getElementById('cameraMessage');
-      if (stopBtn) stopBtn.disabled = true;
-
-      try {
-        await scanner.stop();
-        cameraRunning = false;
-        if (msg) msg.textContent = 'カメラは停止中です。';
-      } catch (e) {
-        console.error(e);
-      }
-      cameraBusy = false;
-      if (startBtn) startBtn.disabled = cameraRunning;
-      if (stopBtn) stopBtn.disabled = cameraRunning;
-    }
-
-    async function changeCamera(mode) {
-      if (cameraBusy) return;
-      const wasRunning = cameraRunning;
-      if (wasRunning) await stopCamera();
-      currentCamera = mode;
-      const backBtn = document.getElementById('backCameraBtn');
-      const frontBtn = document.getElementById('frontCameraBtn');
-      if (backBtn) backBtn.disabled = (mode === 'environment');
-      if (frontBtn) frontBtn.disabled = (mode === 'user');
-      if (wasRunning) await startCamera();
-    }
-
-    async function onScanSuccess(decodedText) {
-      if (scanProcessing) return;
-      scanProcessing = true;
-      const code = decodedText.trim();
-      const msg = document.getElementById('cameraMessage');
-
-      if (navigator.vibrate) navigator.vibrate([100, 50, 150]);
-
-      if (supabaseClient && userId) {
-        try {
-          const { data, error } = await supabaseClient.rpc('scan_qr_code', {
-            p_user_id: userId,
-            p_code: code
-          });
-
-          if (error || !data.success) {
-            if (msg) msg.textContent = data?.message || '通信エラーが発生しました。';
-            scanProcessing = false;
-            return;
-          }
-
-          points = data.total_points;
-          scannedCodes.add(code);
-          localStorage.setItem('points', points);
-          localStorage.setItem('scannedCodes', JSON.stringify([...scannedCodes]));
-
-          updatePoints();
-          openPointModal(data.spot_name, data.earned_points, points);
-          if (msg) msg.textContent = `${data.spot_name} で +${data.earned_points}pt 獲得！`;
-        } catch (rpcErr) {
-          console.error(rpcErr);
-          if (msg) msg.textContent = '通信処理に失敗しました。';
-        }
-      } else {
-        // ローカル処理（フォールバック）
-        const spot = spotsData.find(s => s.code === code);
-        if (!spot) {
-          if (msg) msg.textContent = '無効な二次元バーコードです。';
-          scanProcessing = false;
-          return;
-        }
-
-        if (scannedCodes.has(code)) {
-          if (msg) msg.textContent = 'このコードは既に読み取り済みです。';
-          scanProcessing = false;
-          return;
-        }
-
-        scannedCodes.add(code);
-        const earned = Math.floor(Math.random() * 3) + 3;
-        points += earned;
-
-        localStorage.setItem('points', points);
-        localStorage.setItem('scannedCodes', JSON.stringify([...scannedCodes]));
-
-        updatePoints();
-        openPointModal(spot.name, earned, points);
-        if (msg) msg.textContent = `${spot.name} で +${earned}pt 獲得！`;
-      }
-
-      if (map) refreshMapPins();
-      setTimeout(() => { scanProcessing = false; }, 1500);
-    }
-
-    // ==================================================
-    // 6. 景品交換
-    // ==================================================
-    async function exchangeReward(rewardName, requiredPoints) {
-      const msg = document.getElementById('exchangeMessage');
-
-      if (supabaseClient && userId) {
-        try {
-          const { data, error } = await supabaseClient.rpc('exchange_reward', {
-            p_user_id: userId,
-            p_reward_name: rewardName,
-            p_required_points: requiredPoints
-          });
-
-          if (error || !data.success) {
-            if (msg) msg.textContent = data?.message || '交換処理に失敗しました。';
-            return;
-          }
-
-          if (navigator.vibrate) navigator.vibrate(120);
-          points = data.total_points;
-          localStorage.setItem('points', points);
-          updatePoints();
-
-          const { data: exLogs } = await supabaseClient
-            .from('exchange_logs')
-            .select('*')
-            .eq('user_id', userId)
-            .order('exchanged_at', { ascending: false });
-
-          if (exLogs) {
-            exchangeHistory = exLogs.map(item => ({
-              name: item.reward_name,
-              points: item.points_spent,
-              date: new Date(item.exchanged_at).toLocaleString('ja-JP')
-            }));
-            localStorage.setItem('exchangeHistory', JSON.stringify(exchangeHistory));
-          }
-          updateHistory();
-          if (msg) msg.textContent = data.message;
-        } catch (exErr) {
-          console.error(exErr);
-          if (msg) msg.textContent = '通信処理に失敗しました。';
-        }
-      } else {
-        if (points < requiredPoints) {
-          if (msg) msg.textContent = 'ポイントが不足しています。';
-          return;
-        }
-        if (navigator.vibrate) navigator.vibrate(120);
-        points -= requiredPoints;
-        exchangeHistory.unshift({
-          name: rewardName,
-          points: requiredPoints,
-          date: new Date().toLocaleString('ja-JP')
-        });
-        localStorage.setItem('points', points);
-        localStorage.setItem('exchangeHistory', JSON.stringify(exchangeHistory));
-        updatePoints();
-        updateHistory();
-        if (msg) msg.textContent = `${rewardName} と交換しました。`;
-      }
-    }
-
-    function updateHistory() {
-      const list = document.getElementById('historyList');
-      if (!list) return;
-      list.innerHTML = '';
-
-      if (exchangeHistory.length === 0) {
-        const li = document.createElement('li');
-        li.textContent = '交換履歴はまだありません。';
-        list.appendChild(li);
-        return;
-      }
-
-      exchangeHistory.forEach(item => {
-        const li = document.createElement('li');
-        li.textContent = `${item.date} : ${item.name} (${item.points}pt)`;
-        list.appendChild(li);
-      });
-    }
-
-    // ==================================================
-    // 7. 地図・スポット連携
-    // ==================================================
-    function updateSpotListUI() {
-      const container = document.getElementById('spotListContainer');
-      if (!container) return;
-      container.innerHTML = '';
-
-      spotsData.forEach(spot => {
-        const isVisited = scannedCodes.has(spot.code || `togashi${spot.id}`);
-        const item = document.createElement('div');
-        item.className = `spot-item ${isVisited ? 'visited' : ''}`;
-        item.innerHTML = `
-          <div class="spot-item-name">${spot.name}</div>
-          <span class="badge-status ${isVisited ? 'visited' : 'unvisited'}">
-            ${isVisited ? '訪問済' : '未訪問'}
-          </span>
-        `;
-        container.appendChild(item);
-      });
-    }
-
-    function createPinIcon(spotId, isVisited) {
-      const pinClass = isVisited ? 'map-pin visited' : 'map-pin unvisited';
-      const label = isVisited ? '✓' : spotId;
-      return L.divIcon({
-        className: 'custom-pin-wrapper',
-        html: `<div class="${pinClass}">${label}</div>`,
-        iconSize: [32, 32],
-        iconAnchor: [16, 16],
-        popupAnchor: [0, -18]
-      });
-    }
-
-    function refreshMapPins() {
-      if (!map) return;
-      mapMarkers.forEach(({ marker, spot }) => {
-        const isVisited = scannedCodes.has(spot.code || `togashi${spot.id}`);
-        marker.setIcon(createPinIcon(spot.id, isVisited));
-        const popupContent = `
-          <div style="min-width: 200px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-              <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700;">${spot.name}</h4>
-              <span style="font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 9999px; background: ${isVisited ? '#ecfdf5' : '#f1f5f9'}; color: ${isVisited ? '#065f46' : '#64748b'};">
-                ${isVisited ? '来訪済' : '未訪問'}
-              </span>
-            </div>
-            <p style="margin: 4px 0; font-size: 0.75rem; color: #64748b;"><strong>住所:</strong> ${spot.address}</p>
-            <p style="margin: 6px 0 0; font-size: 0.8rem; line-height: 1.5;">${spot.description}</p>
-          </div>
-        `;
-        marker.setPopupContent(popupContent);
-      });
-    }
-
-    function initializeMap() {
-      if (map) return;
-      if (typeof L === 'undefined') return;
-
-      map = L.map('map').setView([36.533, 136.620], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(map);
-
-      mapMarkers = [];
-      spotsData.forEach(spot => {
-        const isVisited = scannedCodes.has(spot.code || `togashi${spot.id}`);
-        const marker = L.marker([spot.lat, spot.lng], { icon: createPinIcon(spot.id, isVisited) }).addTo(map);
-        marker.bindPopup('');
-        mapMarkers.push({ marker, spot });
-      });
-
-      refreshMapPins();
-
-      if (spotsData.length > 0) {
-        const bounds = spotsData.map(s => [s.lat, s.lng]);
-        map.fitBounds(bounds, { padding: [30, 30] });
-      }
-
-      getUserLocation();
-    }
-
-    function getUserLocation() {
-      const msg = document.getElementById('locationMessage');
-      if (!navigator.geolocation) return;
-      if (msg) msg.textContent = '現在地を取得中...';
-
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          if (msg) msg.textContent = '現在地を取得しました。';
-
-          const userIcon = L.divIcon({
-            className: 'user-pin-wrapper',
-            html: '<div class="user-pin"></div>',
-            iconSize: [16, 16],
-            iconAnchor: [8, 8]
-          });
-
-          if (userMarker) {
-            userMarker.setLatLng([lat, lng]);
-          } else if (map) {
-            userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map).bindPopup('現在地');
-          }
-          if (map) map.setView([lat, lng], 15);
-        },
-        err => {
-          console.error(err);
-          if (msg) msg.textContent = '位置情報を取得できませんでした。';
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-      );
-    }
-
-    // ==================================================
-    // 8. イベントリスナー登録 & 安全な起動シーケンス
-    // ==================================================
-    // ナビゲーション
-    safeAddListener('navHome', 'click', () => showScreen('home'));
-    safeAddListener('navScan', 'click', () => showScreen('scan'));
-    safeAddListener('navMap', 'click', () => showScreen('mapScreen'));
-    safeAddListener('navPoints', 'click', () => showScreen('points'));
-    safeAddListener('navRewards', 'click', () => showScreen('rewards'));
-
-    // ホーム画面内リンク
-    safeAddListener('homeScanButton', 'click', () => showScreen('scan'));
-    safeAddListener('homeMapButton', 'click', () => showScreen('mapScreen'));
-    safeAddListener('homeRewardsButton', 'click', () => showScreen('rewards'));
-    safeAddListener('togashiSiteButton', 'click', () => window.open('https://www.city.nonoichi.lg.jp/', '_blank'));
-
-    // ポイント画面内リンク
-    safeAddListener('pointsScanButton', 'click', () => showScreen('scan'));
-    safeAddListener('pointsRewardButton', 'click', () => showScreen('rewards'));
-
-    // カメラ操作
-    safeAddListener('startBtn', 'click', startCamera);
-    safeAddListener('stopBtn', 'click', stopCamera);
-    safeAddListener('backCameraBtn', 'click', () => changeCamera('environment'));
-    safeAddListener('frontCameraBtn', 'click', () => changeCamera('user'));
-
-    // 景品交換
-// 景品交換（確認ポップアップ付き）
-safeAddListener('reward20Button', 'click', () => {
-  const ok = confirm('「協力店で使用できる商品券」と交換します。よろしいですか？\n\n※景品の交換はお一人様1回限りです。');
-  if (ok) {
-    exchangeReward('協力店で使用できる商品券', 20);
-  }
+<header>
+<h1>富樫デジタルスタンプラリー</h1>
+</header>
+
+<main>
+
+<!-- ホーム -->
+<section id="home" class="screen active">
+<div class="card">
+
+<h2>ホーム</h2>
+<p>二次元バーコードを読み取ってポイントを集めよう！</p>
+
+<p>現在のポイント</p>
+<div class="points"><span id="homePoints">0</span> pt</div>
+
+<div class="spot-progress">
+<h3>スポット達成率</h3>
+<div class="spot-progress-info">
+<span id="spotRate">0%</span>
+<span id="spotCount">0 / 8か所達成</span>
+</div>
+<div class="progress-bar">
+<div id="spotProgressBar"></div>
+</div>
+</div>
+
+<button id="homeScanButton">二次元バーコードを読み取る</button>
+
+<!-- 家紋アイコン -->
+<button id="homeHistoryButton">
+<svg class="menu-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2">
+<circle cx="20" cy="20" r="17"/>
+<path d="M20 8V32"/>
+<path d="M20 13C14 5 8 10 11 16C13 20 17 20 20 20"/>
+<path d="M20 13C26 5 32 10 29 16C27 20 23 20 20 20"/>
+<path d="M20 21C14 14 9 20 13 26C15 29 18 29 20 29"/>
+<path d="M20 21C26 14 31 20 27 26C25 29 22 29 20 29"/>
+<circle cx="20" cy="20" r="3" fill="currentColor"/>
+</svg>
+富樫氏の歴史を見る
+</button>
+
+<!-- 交差した刀アイコン -->
+<button id="homeQuizButton">
+<svg class="menu-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M5 4L30 29"/>
+<path d="M35 4L10 29"/>
+<path d="M4 5L5 3L8 6L6 8Z" fill="currentColor"/>
+<path d="M36 5L35 3L32 6L34 8Z" fill="currentColor"/>
+<path d="M27 27L33 33"/>
+<path d="M7 27L13 33"/>
+<path d="M25 24L30 29"/>
+<path d="M10 24L5 29"/>
+<path d="M29 29L34 34L31 36L26 31Z" fill="currentColor"/>
+<path d="M11 29L6 34L9 36L14 31Z" fill="currentColor"/>
+</svg>
+富樫氏の歴史クイズ
+</button>
+
+<button id="homeMapButton">地図を見る</button>
+<button id="homePointsButton">ポイントを確認する</button>
+<button id="homeRewardsButton">景品と交換する</button>
+<button id="togashiSiteButton">富樫プロジェクトについて</button>
+<button id="resetButton">データをリセット</button>
+
+</div>
+</section>
+
+<!-- スキャン -->
+<section id="scan" class="screen">
+<div class="card">
+<h2>二次元バーコード読み取り</h2>
+<p>カメラを起動して二次元バーコードを映してください。</p>
+<p>使用できる二次元バーコード：<strong>togashi1 ～ togashi8</strong></p>
+
+<div>
+<button id="backCameraBtn">外カメラ</button>
+<button id="frontCameraBtn">内カメラ</button>
+</div>
+
+<div id="reader"></div>
+<button id="startBtn">カメラを起動</button>
+<button id="stopBtn" disabled>カメラを停止</button>
+
+<p id="cameraMessage" class="message">カメラは停止中です。</p>
+
+<p>現在のポイント：<strong><span id="scanPoints">0</span> pt</strong></p>
+<p>クイズの回答権：<strong><span id="scanQuizTickets">0</span>回</strong></p>
+</div>
+</section>
+
+<!-- 歴史 -->
+<section id="historyScreen" class="screen">
+<div class="card">
+
+<h2>
+<svg class="menu-icon" viewBox="0 0 40 40" fill="none" stroke="#92652e" stroke-width="2">
+<circle cx="20" cy="20" r="17"/>
+<path d="M20 5V35"/>
+<path d="M20 12C13 3 6 10 10 16C12 20 16 20 20 20"/>
+<path d="M20 12C27 3 34 10 30 16C28 20 24 20 20 20"/>
+<path d="M20 22C12 14 8 22 13 28C15 30 18 30 20 30"/>
+<path d="M20 22C28 14 32 22 27 28C25 30 22 30 20 30"/>
+<path d="M20 15V28"/>
+<circle cx="20" cy="20" r="3" fill="#92652e"/>
+</svg>
+富樫氏の歴史
+</h2>
+
+<p>野々市市と関わりの深い富樫氏の歴史を、年表形式で紹介します。</p>
+
+<!-- 巻物の表紙 -->
+<div class="scroll-title">
+<h3>富樫氏 歴史絵巻</h3>
+<p>加賀国と野々市に伝わる歴史</p>
+<p>～ 時代を越えて受け継がれる物語 ～</p>
+</div>
+
+<!-- 年表 -->
+<div class="timeline-scroll">
+
+<h3 class="timeline-heading">富樫氏の歴史年表</h3>
+
+<div class="timeline">
+
+<div class="timeline-item">
+<span class="timeline-date">1063年</span>
+<h3>富樫氏の始まり</h3>
+<p>
+富樫家国が野々市に館を構えたと伝えられています。
+これが富樫氏と野々市の関わりを知る手がかりとなっています。
+</p>
+</div>
+
+<div class="timeline-item">
+<span class="timeline-date">室町時代</span>
+<h3>富樫高家と加賀国の守護</h3>
+<p>
+富樫高家は加賀国の守護を務めた人物です。
+富樫館（守護所）を拠点として政務を行ったとされています。
+</p>
+</div>
+
+<div class="timeline-item">
+<span class="timeline-date">室町時代</span>
+<h3>富樫氏の活動</h3>
+<p>
+富樫氏は加賀国を中心に勢力を持ち、野々市周辺を拠点として政治を行いました。
+富樫氏に関係する史跡や寺社が現在も残されています。
+</p>
+</div>
+
+<div class="timeline-item">
+<span class="timeline-date">1488年</span>
+<h3>加賀一向一揆と富樫政親</h3>
+<p>
+加賀国では一向一揆が勢力を強め、富樫政親と対立しました。
+政親は一向一揆との戦いに敗れ、高尾城で最期を迎えました。
+この出来事によって加賀国における富樫氏の支配は大きく変化しました。
+</p>
+</div>
+
+<div class="timeline-item">
+<span class="timeline-date">現在</span>
+<h3>富樫氏の歴史を伝える史跡</h3>
+<p>
+富樫館跡、布市神社、高尾城跡など、富樫氏に関係する場所が現在も残されています。
+これらの史跡を通して、地域の歴史を学ぶことができます。
+</p>
+</div>
+
+</div>
+
+<div class="timeline-end">
+富樫氏の歴史は、現在も地域の文化や史跡に受け継がれています。
+</div>
+
+</div>
+
+<!-- 人物紹介 -->
+<h3 class="history-section-title">巻物 第二章 富樫氏の人物</h3>
+
+<div class="history-card">
+<span class="history-tag">人物紹介</span>
+<h3>富樫家国</h3>
+<p>
+富樫氏の始まりに関係する人物として伝えられています。
+家国が野々市に館を構えたことが、この地域と富樫氏の関わりを知る手がかりとなっています。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">人物紹介</span>
+<h3>富樫高家</h3>
+<p>
+加賀国の守護を務めた富樫氏の人物です。
+守護として政務を行う拠点が、野々市の富樫館（守護所）であったとされています。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">人物紹介</span>
+<h3>富樫政親</h3>
+<p>
+室町時代に加賀国の守護を務めた人物です。
+1488年の一向一揆との戦いに敗れ、高尾城で最期を迎えたことで知られています。
+</p>
+</div>
+
+<!-- ゆかりの場所 -->
+<h3 class="history-section-title">巻物 第三章 富樫氏ゆかりの場所</h3>
+
+<div class="history-card">
+<span class="history-tag">野々市市</span>
+<h3>富樫館跡</h3>
+<p>
+富樫氏の居館があったと伝えられる場所です。
+富樫氏が野々市周辺を拠点として活動していたことを知るうえで重要な場所です。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">野々市市</span>
+<h3>守護所・富樫館跡</h3>
+<p>
+加賀国の守護となった富樫高家が、政務を行った拠点とされています。
+発掘調査では、館を囲んでいた堀の一部が確認されています。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">野々市市</span>
+<h3>布市神社</h3>
+<p>
+富樫氏と関わりのある神社です。
+富樫家国が野々市に館を構えた際に創設されたと伝えられています。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">野々市市</span>
+<h3>大乗寺跡</h3>
+<p>
+富樫氏ゆかりの場所の一つです。
+大乗寺は現在、金沢市に移転しています。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">野々市市</span>
+<h3>野々市市郷土資料館・ふるさと歴史館</h3>
+<p>
+野々市市の歴史や文化財について学べる施設です。
+地域の歴史資料や出土品などを通して、野々市の歴史を知ることができます。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">金沢市</span>
+<h3>高尾城跡</h3>
+<p>
+富樫政親が一向一揆との戦いの際に最期を迎えた場所として知られています。
+1488年の出来事と関係する史跡です。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">金沢市</span>
+<h3>伝燈寺</h3>
+<p>
+富樫氏と関わりのある寺院です。
+富樫氏ゆかりの歴史を伝える場所の一つです。
+</p>
+</div>
+
+<div class="history-card">
+<span class="history-tag">金沢市</span>
+<h3>御廟谷</h3>
+<p>
+富樫一族の墓所と伝えられる場所です。
+富樫氏に関係する歴史を知ることができる場所の一つです。
+</p>
+</div>
+
+<!-- 最後の巻物 -->
+<div class="scroll-title">
+<h3>富樫氏の歴史を未来へ</h3>
+<p>
+実際にゆかりの場所を訪れながら、
+地域の歴史を探してみましょう。
+</p>
+</div>
+
+<button id="historyQuizButton">
+クイズに挑戦する
+</button>
+
+<button id="historyMapButton">
+地図で場所を確認する
+</button>
+
+</div>
+</section>
+
+<!-- クイズ -->
+<section id="quizScreen" class="screen">
+<div class="card">
+
+<h2>
+<svg class="menu-icon" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M5 4L30 29"/>
+<path d="M35 4L10 29"/>
+<path d="M4 5L5 3L8 6L6 8Z" fill="currentColor"/>
+<path d="M36 5L35 3L32 6L34 8Z" fill="currentColor"/>
+<path d="M27 27L33 33"/>
+<path d="M7 27L13 33"/>
+<path d="M29 29L34 34L31 36L26 31Z" fill="currentColor"/>
+<path d="M11 29L6 34L9 36L14 31Z" fill="currentColor"/>
+</svg>
+富樫氏の歴史クイズ
+</h2>
+
+<p>富樫氏の歴史についての4択クイズです。二次元バーコードを1つ読み取るごとに、1問回答できます。</p>
+
+<div class="quiz-status">
+<p>現在のクイズ回答権</p>
+<strong><span id="quizTickets">0</span> 回</strong>
+<p>正解すると3ポイント獲得できます。</p>
+</div>
+
+<div id="quizArea"></div>
+
+<div class="history">
+<h3>クイズ回答履歴</h3>
+<ul id="quizHistoryList"></ul>
+</div>
+
+<button id="quizScanButton">二次元バーコードを読み取る</button>
+<button id="quizHistoryButton">歴史を見る</button>
+
+</div>
+</section>
+
+<!-- 地図 -->
+<section id="mapScreen" class="screen">
+<div class="card">
+
+<h2>スポットマップ</h2>
+<p>富樫氏ゆかりの場所を確認できます。</p>
+
+<p id="locationMessage" class="message">現在地を取得しています...</p>
+<div id="map"></div>
+
+<div class="map-info">
+<h3>📍 スポット</h3>
+<p>地図上のピンをタップすると、各場所の情報を見ることができます。</p>
+<p>赤いマーカーは現在地、青いマーカーはスポットです。</p>
+<p>青いマーカーをタップすると、現在地から選択した場所までのルートを表示します。</p>
+</div>
+
+<button id="locationButton">📍 現在地を取得</button>
+
+<div class="spot-list">
+<h3>スポット一覧</h3>
+<p>📍 富樫館跡</p>
+<p>📍 守護所・富樫館跡</p>
+<p>📍 布市神社</p>
+<p>📍 大乗寺跡</p>
+<p>📍 野々市市郷土資料館・ふるさと歴史館</p>
+<p>📍 高尾城跡</p>
+<p>📍 伝燈寺</p>
+<p>📍 御廟谷</p>
+</div>
+
+</div>
+</section>
+
+<!-- ポイント -->
+<section id="points" class="screen">
+<div class="card">
+<h2>ポイント確認</h2>
+<p>現在のポイント</p>
+<div class="points"><span id="totalPoints">0</span> pt</div>
+<hr>
+<p>有効な二次元バーコードを読み取ると、3～5ポイント獲得できます。</p>
+<p>クイズに正解すると、さらに3ポイント獲得できます。</p>
+<button id="pointsScanButton">二次元バーコードを読み取る</button>
+<button id="pointsRewardButton">景品と交換する</button>
+</div>
+</section>
+
+<!-- 景品 -->
+<section id="rewards" class="screen">
+<div class="card">
+<h2>景品交換</h2>
+<p>現在のポイント</p>
+<div class="points"><span id="rewardPoints">0</span> pt</div>
+<p>集めたポイントを景品と交換できます。</p>
+
+<div class="reward">
+<h3>協力店で使用できる商品券</h3>
+<p>必要ポイント：20 pt</p>
+<button id="reward20Button">20ポイントで交換</button>
+</div>
+
+<div class="reward">
+<h3>オリジナルグッズ</h3>
+<p>必要ポイント：10 pt</p>
+<button id="reward10Button">10ポイントで交換</button>
+</div>
+
+<p id="exchangeMessage" class="message"></p>
+
+<div class="history">
+<h3>交換履歴</h3>
+<ul id="historyList"></ul>
+</div>
+</div>
+</section>
+
+</main>
+
+<!-- 下部メニュー -->
+<nav class="bottom-navigation">
+
+<button id="navHome" class="selected" aria-label="ホーム">
+<svg viewBox="0 0 24 24">
+<path d="M3 10.5 12 3l9 7.5v10a.5.5 0 0 1-.5.5h-6v-7h-5v7h-6a.5.5 0 0 1-.5-.5z"/>
+</svg>
+<span>ホーム</span>
+</button>
+
+<button id="navScan" aria-label="スキャン">
+<svg viewBox="0 0 24 24">
+<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/>
+<path d="M9 9h6v6H9z"/>
+</svg>
+<span>スキャン</span>
+</button>
+
+<!-- 家紋アイコン -->
+<button id="navHistory" aria-label="歴史">
+<svg viewBox="0 0 40 40">
+<circle cx="20" cy="20" r="16"/>
+<path d="M20 5V35"/>
+<path d="M20 12C13 3 6 10 10 16C12 20 16 20 20 20"/>
+<path d="M20 12C27 3 34 10 30 16C28 20 24 20 20 20"/>
+<path d="M20 22C12 14 8 22 13 28C15 30 18 30 20 30"/>
+<path d="M20 22C28 14 32 22 27 28C25 30 22 30 20 30"/>
+<circle cx="20" cy="20" r="3"/>
+</svg>
+<span>歴史</span>
+</button>
+
+<!-- 交差した二本の刀 -->
+<button id="navQuiz" aria-label="クイズ">
+<svg viewBox="0 0 40 40">
+<path d="M5 4L30 29"/>
+<path d="M35 4L10 29"/>
+<path d="M4 5L5 3L8 6L6 8Z" fill="currentColor"/>
+<path d="M36 5L35 3L32 6L34 8Z" fill="currentColor"/>
+<path d="M27 27L33 33"/>
+<path d="M7 27L13 33"/>
+<path d="M29 29L34 34L31 36L26 31Z" fill="currentColor"/>
+<path d="M11 29L6 34L9 36L14 31Z" fill="currentColor"/>
+</svg>
+<span>クイズ</span>
+</button>
+
+<button id="navMap" aria-label="マップ">
+<svg viewBox="0 0 24 24">
+<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/>
+<circle cx="12" cy="10" r="2.7"/>
+</svg>
+<span>マップ</span>
+</button>
+
+<button id="navPoints" aria-label="ポイント">
+<svg viewBox="0 0 24 24">
+<circle cx="12" cy="12" r="9"/>
+<path d="M15.5 8.5h-5a2 2 0 0 0 0 4h3a2 2 0 0 1 0 4h-5M12 6.5v11"/>
+</svg>
+<span>ポイント</span>
+</button>
+
+<button id="navRewards" aria-label="景品">
+<svg viewBox="0 0 24 24">
+<path d="M3 10h18v11H3zM2 7h20v3H2zM12 7v14"/>
+<path d="M12 7H7.5a2.5 2.5 0 1 1 2.2-3.7C11 5 12 7 12 7Zm0 0h4.5a2.5 2.5 0 1 0-2.2-3.7C13 5 12 7 12 7Z"/>
+</svg>
+<span>景品</span>
+</button>
+
+</nav>
+
+<script>
+
+// ================================================
+// Supabase 接続設定（ここをご自身の値に書き換え）
+// ================================================
+
+const SUPABASE_URL = 'https://agglqfsruxlnwdxychhi.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Z6VK4206M95QNt1cUMkrlQ_6AzS_Vj0';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// 端末ごとの一意IDを取得（なければ生成）
+function getDeviceId(){
+let id = localStorage.getItem('togashi_device_id');
+if(!id){
+id = (crypto.randomUUID)
+? crypto.randomUUID()
+: 'dev-' + Date.now() + '-' + Math.random().toString(36).slice(2,10);
+localStorage.setItem('togashi_device_id', id);
+}
+return id;
+}
+
+const deviceId = getDeviceId();
+
+// Supabaseへ現在の集計状態を保存（upsert）
+async function syncParticipantToSupabase(){
+const { error } = await sb.from('participants').upsert({
+device_id: deviceId,
+points: points,
+quiz_tickets: quizTickets,
+scanned_codes: [...scannedCodes],
+quiz_correct_questions: quizCorrectQuestions,
+updated_at: new Date().toISOString()
+},{ onConflict: 'device_id' });
+
+if(error){
+console.error('Supabase同期エラー(participants):', error);
+}
+}
+
+// 起動時にSupabaseから最新データを読み込む
+async function loadFromSupabase(){
+const { data: user, error } = await sb
+.from('participants')
+.select('*')
+.eq('device_id', deviceId)
+.maybeSingle();
+
+if(error){
+console.error('Supabase取得エラー:', error);
+return;
+}
+
+if(user){
+points = user.points ?? points;
+quizTickets = user.quiz_tickets ?? quizTickets;
+scannedCodes = new Set(user.scanned_codes || []);
+quizCorrectQuestions = user.quiz_correct_questions || [];
+
+localStorage.setItem('points', points);
+localStorage.setItem('quizTickets', quizTickets);
+localStorage.setItem('scannedCodes', JSON.stringify([...scannedCodes]));
+localStorage.setItem('quizCorrectQuestions', JSON.stringify(quizCorrectQuestions));
+
+updatePoints();
+}else{
+await syncParticipantToSupabase();
+}
+}
+
+// ================================================
+// ポイント
+// ================================================
+
+let points=Number(localStorage.getItem('points'))||0;
+
+// ================================================
+// 読み取り済みコード
+// ================================================
+
+let scannedCodes=new Set(
+JSON.parse(localStorage.getItem('scannedCodes')||'[]')
+);
+
+const validCodes=[
+'togashi1','togashi2','togashi3','togashi4',
+'togashi5','togashi6','togashi7','togashi8'
+];
+
+// ================================================
+// カメラ
+// ================================================
+
+let scanner=null;
+let cameraRunning=false;
+let currentCamera='environment';
+let cameraBusy=false;
+let scanProcessing=false;
+
+// ================================================
+// 景品交換履歴
+// ================================================
+
+let exchangeHistory=JSON.parse(
+localStorage.getItem('exchangeHistory')||'[]'
+);
+
+// ================================================
+// クイズデータ
+// ================================================
+
+let quizTickets=Number(localStorage.getItem('quizTickets'))||0;
+
+let quizCorrectQuestions=JSON.parse(
+localStorage.getItem('quizCorrectQuestions')||'[]'
+);
+
+let quizAnswerHistory=JSON.parse(
+localStorage.getItem('quizAnswerHistory')||'[]'
+);
+
+let currentQuizQuestion=null;
+
+// ================================================
+// クイズ問題
+// ================================================
+
+const quizQuestions=[
+
+{
+id:1,
+question:'富樫氏の始まりに関係する人物は誰でしょう？',
+choices:['富樫家国','富樫政親','富樫高家','富樫泰家'],
+answer:0,
+explanation:'富樫家国は、富樫氏の始まりに関係する人物として伝えられています。'
+},
+
+{
+id:2,
+question:'富樫家国が館を築いたとされる年はいつでしょう？',
+choices:['894年','1021年','1063年','1185年'],
+answer:2,
+explanation:'富樫家国が館を築いた年は1063年とされています。'
+},
+
+{
+id:3,
+question:'初めて加賀国の守護になった人物は誰でしょう？',
+choices:['富樫政親','富樫高家','富樫家国','富樫泰家'],
+answer:1,
+explanation:'富樫高家は、初めて加賀国の守護になった人物として知られています。'
+},
+
+{
+id:4,
+question:'富樫高家が政務を行った拠点はどこでしょう？',
+choices:['高尾城','大乗寺','布市神社','富樫館（守護所）'],
+answer:3,
+explanation:'富樫高家は、富樫館（守護所）を拠点として政務を行ったとされています。'
+},
+
+{
+id:5,
+question:'1488年、富樫政親が敗れた際の居城はどこでしょう？',
+choices:['富樫館','高尾城','金沢城','七尾城'],
+answer:1,
+explanation:'1488年、富樫政親は一向一揆との戦いに敗れ、高尾城で最期を迎えました。'
+}
+
+];
+
+// ================================================
+// 地図
+// ================================================
+
+let map=null;
+let userMarker=null;
+let currentLocation=null;
+let routeControl=null;
+
+// ================================================
+// スポットデータ
+// ================================================
+
+const spotsData=[
+
+{
+id:1,
+name:'富樫館跡',
+lat:36.5309,
+lng:136.6268,
+address:'野々市市本町2丁目付近',
+description:'富樫氏歴代の居館跡と伝えられる場所です。加賀国の政治を行う守護所として存在していたとされています。'
+},
+
+{
+id:2,
+name:'守護所・富樫館跡',
+lat:36.5359,
+lng:136.6276,
+address:'野々市市住吉町235番地2',
+description:'加賀の守護となった富樫高家が、政務を行った守護所です。発掘調査によって館を囲む堀の一部が確認されています。'
+},
+
+{
+id:3,
+name:'布市神社',
+lat:36.5333,
+lng:136.6257,
+address:'野々市市本町2丁目付近',
+description:'富樫家国が野々市に館を構えた際に、創設されたと伝えられる神社です。'
+},
+
+{
+id:4,
+name:'大乗寺跡',
+lat:36.5320,
+lng:136.6170,
+address:'野々市市本町1丁目付近',
+description:'富樫一族に関係する場所です。大乗寺は野々市に設立された後、現在は金沢市に移転しています。'
+},
+
+{
+id:5,
+name:'野々市市郷土資料館・ふるさと歴史館',
+lat:36.5348,
+lng:136.6149,
+address:'郷土資料館：野々市市本町3丁目19番24号 / ふるさと歴史館：野々市市御経塚1丁目182番地',
+description:'野々市市の歴史や文化財を学べる施設です。地域の歴史資料や出土品などを見ることができます。'
+},
+
+{
+id:6,
+name:'高尾城跡',
+lat:36.514261,
+lng:136.636648,
+address:'石川県金沢市高尾町',
+description:'富樫政親が一向一揆との戦いの際に最期を迎えた場所として知られています。'
+},
+
+{
+id:7,
+name:'伝燈寺',
+lat:36.56752,
+lng:136.7155,
+address:'石川県金沢市伝燈寺町付近',
+description:'富樫氏と関わりのある寺院です。富樫氏ゆかりの歴史を伝える場所の一つです。'
+},
+
+{
+id:8,
+name:'御廟谷',
+lat:36.504557,
+lng:136.627999,
+address:'石川県金沢市額谷町付近',
+description:'富樫一族の墓所と伝えられる場所です。'
+}
+
+];
+
+// ================================================
+// クイズデータ保存
+// ================================================
+
+function saveQuizData(){
+
+localStorage.setItem('quizTickets',quizTickets);
+
+localStorage.setItem(
+'quizCorrectQuestions',
+JSON.stringify(quizCorrectQuestions)
+);
+
+localStorage.setItem(
+'quizAnswerHistory',
+JSON.stringify(quizAnswerHistory)
+);
+
+}
+
+// ================================================
+// ポイント表示更新
+// ================================================
+
+function updatePoints(){
+
+document.getElementById('homePoints').textContent=points;
+document.getElementById('scanPoints').textContent=points;
+document.getElementById('totalPoints').textContent=points;
+document.getElementById('rewardPoints').textContent=points;
+
+const completedCount=validCodes.filter(
+code=>scannedCodes.has(code)
+).length;
+
+const rate=Math.round(completedCount/8*100);
+
+document.getElementById('spotRate').textContent=rate+'%';
+
+document.getElementById('spotCount').textContent=
+completedCount+' / 8か所達成';
+
+document.getElementById('spotProgressBar').style.width=rate+'%';
+
+document.getElementById('quizTickets').textContent=quizTickets;
+document.getElementById('scanQuizTickets').textContent=quizTickets;
+
+}
+
+// ================================================
+// 画面切り替え
+// ================================================
+
+function showScreen(screenName){
+
+document.querySelectorAll('.screen').forEach(screen=>{
+screen.classList.remove('active');
 });
 
-safeAddListener('reward15Button', 'click', () => {
-  const ok = confirm('「オリジナルキーホルダー」と交換します。よろしいですか？\n\n※景品の交換はお一人様1回限りです。');
-  if (ok) {
-    exchangeReward('オリジナルキーホルダー', 15);
-  }
+const target=document.getElementById(screenName);
+
+if(!target){
+console.error('画面が見つかりません：'+screenName);
+return;
+}
+
+target.classList.add('active');
+
+document.querySelectorAll('nav button').forEach(button=>{
+button.classList.remove('selected');
 });
 
-safeAddListener('reward10Button', 'click', () => {
-  const ok = confirm('「オリジナルステッカー」と交換します。よろしいですか？\n\n※景品の交換はお一人様1回限りです。');
-  if (ok) {
-    exchangeReward('オリジナルステッカー', 10);
-  }
+const navMap={
+home:'navHome',
+scan:'navScan',
+historyScreen:'navHistory',
+quizScreen:'navQuiz',
+mapScreen:'navMap',
+points:'navPoints',
+rewards:'navRewards'
+};
+
+const selectedButton=document.getElementById(navMap[screenName]);
+
+if(selectedButton){
+selectedButton.classList.add('selected');
+}
+
+if(screenName!=='scan'&&cameraRunning){
+stopCamera();
+}
+
+if(screenName==='mapScreen'){
+setTimeout(()=>{
+initializeMap();
+if(map)map.invalidateSize();
+},100);
+}
+
+if(screenName==='quizScreen'){
+renderQuiz();
+updateQuizHistory();
+}
+
+updatePoints();
+
+}
+
+// ================================================
+// 下部メニュー
+// ================================================
+
+document.getElementById('navHome').addEventListener('click',()=>showScreen('home'));
+document.getElementById('navScan').addEventListener('click',()=>showScreen('scan'));
+document.getElementById('navHistory').addEventListener('click',()=>showScreen('historyScreen'));
+document.getElementById('navQuiz').addEventListener('click',()=>showScreen('quizScreen'));
+document.getElementById('navMap').addEventListener('click',()=>showScreen('mapScreen'));
+document.getElementById('navPoints').addEventListener('click',()=>showScreen('points'));
+document.getElementById('navRewards').addEventListener('click',()=>showScreen('rewards'));
+
+// ================================================
+// ホーム画面
+// ================================================
+
+document.getElementById('homeScanButton').addEventListener('click',()=>showScreen('scan'));
+document.getElementById('homeHistoryButton').addEventListener('click',()=>showScreen('historyScreen'));
+document.getElementById('homeQuizButton').addEventListener('click',()=>showScreen('quizScreen'));
+document.getElementById('homeMapButton').addEventListener('click',()=>showScreen('mapScreen'));
+document.getElementById('homePointsButton').addEventListener('click',()=>showScreen('points'));
+document.getElementById('homeRewardsButton').addEventListener('click',()=>showScreen('rewards'));
+
+// ================================================
+// 歴史画面のボタン
+// ================================================
+
+document.getElementById('historyQuizButton').addEventListener('click',()=>{
+showScreen('quizScreen');
 });
 
-    // 位置情報再取得
-    safeAddListener('locationButton', 'click', getUserLocation);
+document.getElementById('historyMapButton').addEventListener('click',()=>{
+showScreen('mapScreen');
+});
 
-    // モーダル閉じる
-    safeAddListener('modalCloseBtn', 'click', closePointModal);
-    const modalEl = document.getElementById('pointModal');
-    if (modalEl) {
-      modalEl.addEventListener('click', (e) => {
-        if (e.target === modalEl) closePointModal();
-      });
-    }
+// ================================================
+// クイズ画面のボタン
+// ================================================
 
-    // データ初期化
-    safeAddListener('resetButton', 'click', async () => {
-      const ok = confirm('ポイント・巡回履歴・景品交換履歴をすべて初期化します。よろしいですか？');
-      if (!ok) return;
+document.getElementById('quizScanButton').addEventListener('click',()=>{
+showScreen('scan');
+});
 
-      localStorage.removeItem('togashi_user_id');
-      localStorage.removeItem('points');
-      localStorage.removeItem('scannedCodes');
-      localStorage.removeItem('exchangeHistory');
+document.getElementById('quizHistoryButton').addEventListener('click',()=>{
+showScreen('historyScreen');
+});
 
-      userId = null;
-      points = 0;
-      scannedCodes.clear();
-      exchangeHistory = [];
+// ================================================
+// 富樫プロジェクト
+// ================================================
 
-      await initApp();
-      if (map) refreshMapPins();
-      alert('データを初期化しました。');
-    });
+document.getElementById('togashiSiteButton').addEventListener('click',()=>{
+window.open('https://www.city.nonoichi.lg.jp/','_blank');
+});
 
-    // 初期起動実行
-    const backCam = document.getElementById('backCameraBtn');
-    if (backCam) backCam.disabled = true;
+// ================================================
+// ポイント画面
+// ================================================
 
-    // 先にホーム画面を表示（同期通信を待たずに画面遷移を可能にする）
-    showScreen('home');
+document.getElementById('pointsScanButton').addEventListener('click',()=>{
+showScreen('scan');
+});
 
-    // バックグラウンドで非同期データを同期取得
-    initApp().catch(e => console.error('初期化同期エラー:', e));
-  </script>
+document.getElementById('pointsRewardButton').addEventListener('click',()=>{
+showScreen('rewards');
+});
+
+// ================================================
+// カメラ起動
+// ================================================
+
+async function startCamera(){
+
+if(cameraBusy||cameraRunning)return;
+
+if(
+location.protocol!=='https:'&&
+location.hostname!=='localhost'&&
+location.hostname!=='127.0.0.1'
+){
+document.getElementById('cameraMessage').textContent=
+'カメラを使うにはHTTPSで公開されたページを開いてください。';
+return;
+}
+
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+document.getElementById('cameraMessage').textContent=
+'カメラを利用できません。HTTPSで公開したページを開き、カメラの使用を許可してください。';
+return;
+}
+
+if(typeof Html5Qrcode==='undefined'){
+document.getElementById('cameraMessage').textContent=
+'二次元バーコード読み取り機能を読み込めません。インターネット接続を確認してください。';
+return;
+}
+
+cameraBusy=true;
+document.getElementById('startBtn').disabled=true;
+document.getElementById('cameraMessage').textContent='カメラを起動しています...';
+
+try{
+
+if(!scanner){
+scanner=new Html5Qrcode('reader');
+}
+
+await scanner.start(
+{facingMode:currentCamera},
+{
+fps:10,
+qrbox:{width:250,height:250}
+},
+onScanSuccess,
+function(){}
+);
+
+cameraRunning=true;
+document.getElementById('stopBtn').disabled=false;
+
+document.getElementById('cameraMessage').textContent=
+currentCamera==='environment'?
+'外カメラで読み取り中です。':
+'内カメラで読み取り中です。';
+
+}catch(error){
+
+console.error(error);
+
+document.getElementById('cameraMessage').textContent=
+'カメラを起動できません。カメラの使用許可を確認してください。';
+
+}
+
+cameraBusy=false;
+document.getElementById('startBtn').disabled=cameraRunning;
+
+}
+
+// ================================================
+// カメラ停止
+// ================================================
+
+async function stopCamera(){
+
+if(!scanner||!cameraRunning||cameraBusy)return;
+
+cameraBusy=true;
+document.getElementById('stopBtn').disabled=true;
+
+try{
+
+await scanner.stop();
+cameraRunning=false;
+
+document.getElementById('cameraMessage').textContent=
+'カメラは停止中です。';
+
+}catch(error){
+console.error(error);
+}
+
+cameraBusy=false;
+document.getElementById('startBtn').disabled=cameraRunning;
+document.getElementById('stopBtn').disabled=cameraRunning;
+
+}
+
+// ================================================
+// カメラ切り替え
+// ================================================
+
+async function changeCamera(mode){
+
+if(cameraBusy)return;
+
+const wasRunning=cameraRunning;
+
+if(wasRunning){
+await stopCamera();
+}
+
+currentCamera=mode;
+
+document.getElementById('backCameraBtn').disabled=
+mode==='environment';
+
+document.getElementById('frontCameraBtn').disabled=
+mode==='user';
+
+document.getElementById('cameraMessage').textContent=
+mode==='environment'?'外カメラを選択しました。':'内カメラを選択しました。';
+
+if(wasRunning){
+await startCamera();
+}
+
+}
+
+// ================================================
+// カメラボタン
+// ================================================
+
+document.getElementById('startBtn').addEventListener('click',startCamera);
+document.getElementById('stopBtn').addEventListener('click',stopCamera);
+
+document.getElementById('backCameraBtn').addEventListener('click',()=>{
+changeCamera('environment');
+});
+
+document.getElementById('frontCameraBtn').addEventListener('click',()=>{
+changeCamera('user');
+});
+
+// ================================================
+// 二次元バーコード読み取り
+// ================================================
+
+function onScanSuccess(decodedText){
+
+console.log('読み取った内容：',decodedText);
+
+if(scanProcessing)return;
+
+scanProcessing=true;
+
+const code=decodedText.trim();
+
+if(!validCodes.includes(code)){
+
+document.getElementById('cameraMessage').textContent=
+'その二次元バーコードは使用できません。';
+
+scanProcessing=false;
+return;
+}
+
+if(scannedCodes.has(code)){
+
+document.getElementById('cameraMessage').textContent=
+'その二次元バーコードは既に使用済みです。';
+
+scanProcessing=false;
+return;
+}
+
+scannedCodes.add(code);
+
+const earnedPoints=Math.floor(Math.random()*3)+3;
+
+points+=earnedPoints;
+quizTickets+=1;
+
+localStorage.setItem('points',points);
+
+localStorage.setItem(
+'scannedCodes',
+JSON.stringify([...scannedCodes])
+);
+
+saveQuizData();
+updatePoints();
+
+sb.from('scan_logs').insert({
+device_id: deviceId,
+code: code,
+earned_points: earnedPoints
+}).then(({ error }) => {
+if(error) console.error('scan_logs保存エラー:', error);
+});
+syncParticipantToSupabase();
+
+document.getElementById('cameraMessage').textContent=
+code+' の読み取り成功！ '+earnedPoints+
+'ポイント獲得しました！ クイズの回答権を1回分獲得しました！';
+
+setTimeout(()=>{
+scanProcessing=false;
+},1000);
+
+}
+
+// ================================================
+// クイズ画面の表示
+// ================================================
+
+function renderQuiz(){
+
+const quizArea=document.getElementById('quizArea');
+
+document.getElementById('quizTickets').textContent=quizTickets;
+
+quizArea.innerHTML='';
+
+if(quizTickets<=0){
+
+currentQuizQuestion=null;
+
+const message=document.createElement('div');
+message.className='quiz-result neutral';
+
+message.textContent=
+'現在、クイズの回答権がありません。二次元バーコードを読み取ると、1問回答できるようになります。';
+
+quizArea.appendChild(message);
+return;
+}
+
+const unansweredQuestions=quizQuestions.filter(
+question=>!quizCorrectQuestions.includes(question.id)
+);
+
+if(unansweredQuestions.length===0){
+
+currentQuizQuestion=null;
+
+const message=document.createElement('div');
+message.className='quiz-result correct';
+
+message.textContent=
+'おめでとうございます！全5問に正解しました。クイズはすべて終了です。';
+
+quizArea.appendChild(message);
+return;
+}
+
+if(!currentQuizQuestion){
+
+const randomIndex=Math.floor(
+Math.random()*unansweredQuestions.length
+);
+
+currentQuizQuestion=unansweredQuestions[randomIndex];
+
+}
+
+const questionBox=document.createElement('div');
+questionBox.className='quiz-question';
+
+const questionNumber=document.createElement('p');
+questionNumber.textContent='問題 '+currentQuizQuestion.id;
+questionNumber.style.fontWeight='bold';
+questionNumber.style.color='#2563eb';
+
+const questionTitle=document.createElement('h3');
+questionTitle.textContent=currentQuizQuestion.question;
+
+questionBox.appendChild(questionNumber);
+questionBox.appendChild(questionTitle);
+
+currentQuizQuestion.choices.forEach((choice,index)=>{
+
+const button=document.createElement('button');
+
+button.className='quiz-choice';
+button.textContent=String.fromCharCode(65+index)+'：'+choice;
+
+button.addEventListener('click',()=>{
+answerQuiz(index);
+});
+
+questionBox.appendChild(button);
+
+});
+
+quizArea.appendChild(questionBox);
+
+}
+
+// ================================================
+// クイズ回答処理
+// ================================================
+
+function answerQuiz(selectedAnswer){
+
+if(!currentQuizQuestion)return;
+
+if(quizTickets<=0){
+renderQuiz();
+return;
+}
+
+const question=currentQuizQuestion;
+
+quizTickets-=1;
+
+const isCorrect=selectedAnswer===question.answer;
+
+const result={
+questionId:question.id,
+question:question.question,
+selectedAnswer:question.choices[selectedAnswer],
+correctAnswer:question.choices[question.answer],
+isCorrect:isCorrect,
+date:new Date().toLocaleString('ja-JP')
+};
+
+quizAnswerHistory.push(result);
+
+const quizArea=document.getElementById('quizArea');
+quizArea.innerHTML='';
+
+const resultBox=document.createElement('div');
+
+if(isCorrect){
+
+if(!quizCorrectQuestions.includes(question.id)){
+
+quizCorrectQuestions.push(question.id);
+points+=3;
+localStorage.setItem('points',points);
+
+}
+
+resultBox.className='quiz-result correct';
+
+resultBox.innerHTML=
+'<strong>正解です！ 3ポイント獲得！</strong><br>'+
+'正解：'+question.choices[question.answer]+
+'<br><br>'+question.explanation;
+
+}else{
+
+resultBox.className='quiz-result incorrect';
+
+resultBox.innerHTML=
+'<strong>不正解です。</strong><br>'+
+'正解：'+question.choices[question.answer]+
+'<br><br>'+question.explanation;
+
+}
+
+quizArea.appendChild(resultBox);
+
+if(quizTickets>0){
+
+const nextButton=document.createElement('button');
+nextButton.textContent='次の問題に進む';
+nextButton.style.width='100%';
+
+nextButton.addEventListener('click',()=>{
+currentQuizQuestion=null;
+renderQuiz();
+});
+
+quizArea.appendChild(nextButton);
+
+}else{
+
+const scanButton=document.createElement('button');
+scanButton.textContent='二次元バーコードを読み取る';
+scanButton.style.width='100%';
+
+scanButton.addEventListener('click',()=>{
+showScreen('scan');
+});
+
+quizArea.appendChild(scanButton);
+
+const message=document.createElement('p');
+message.className='message';
+message.textContent=
+'回答権を使い切りました。もう一度二次元バーコードを読み取ると、クイズに挑戦できます。';
+
+quizArea.appendChild(message);
+
+}
+
+saveQuizData();
+updatePoints();
+updateQuizHistory();
+
+sb.from('quiz_logs').insert({
+device_id: deviceId,
+question_id: question.id,
+is_correct: isCorrect,
+selected_answer: question.choices[selectedAnswer],
+correct_answer: question.choices[question.answer]
+}).then(({ error }) => {
+if(error) console.error('quiz_logs保存エラー:', error);
+});
+syncParticipantToSupabase();
+
+currentQuizQuestion=null;
+
+}
+
+// ================================================
+// クイズ回答履歴
+// ================================================
+
+function updateQuizHistory(){
+
+const list=document.getElementById('quizHistoryList');
+list.innerHTML='';
+
+if(quizAnswerHistory.length===0){
+
+const li=document.createElement('li');
+li.textContent='まだクイズの回答履歴はありません。';
+list.appendChild(li);
+return;
+
+}
+
+for(let i=quizAnswerHistory.length-1;i>=0;i--){
+
+const item=quizAnswerHistory[i];
+
+const li=document.createElement('li');
+
+li.textContent=
+item.date+'：問題'+item.questionId+' '+
+(item.isCorrect?'正解':'不正解');
+
+list.appendChild(li);
+
+}
+
+}
+
+// ================================================
+// 景品交換
+// ================================================
+
+function exchangeReward(rewardName,requiredPoints){
+
+const message=document.getElementById('exchangeMessage');
+
+if(points<requiredPoints){
+
+message.textContent='ポイントが足りません。';
+return;
+
+}
+
+points-=requiredPoints;
+
+const history={
+name:rewardName,
+points:requiredPoints,
+date:new Date().toLocaleString('ja-JP')
+};
+
+exchangeHistory.push(history);
+
+localStorage.setItem('points',points);
+
+localStorage.setItem(
+'exchangeHistory',
+JSON.stringify(exchangeHistory)
+);
+
+updatePoints();
+updateHistory();
+
+sb.from('exchange_logs').insert({
+device_id: deviceId,
+reward_name: rewardName,
+required_points: requiredPoints
+}).then(({ error }) => {
+if(error) console.error('exchange_logs保存エラー:', error);
+});
+syncParticipantToSupabase();
+
+message.textContent=rewardName+'と交換しました！';
+
+}
+
+// ================================================
+// 景品ボタン
+// ================================================
+
+document.getElementById('reward20Button').addEventListener('click',()=>{
+exchangeReward('協力店で使用できる商品券',20);
+});
+
+document.getElementById('reward10Button').addEventListener('click',()=>{
+exchangeReward('オリジナルグッズ',10);
+});
+
+// ================================================
+// 交換履歴
+// ================================================
+
+function updateHistory(){
+
+const list=document.getElementById('historyList');
+list.innerHTML='';
+
+if(exchangeHistory.length===0){
+
+const li=document.createElement('li');
+li.textContent='まだ交換履歴はありません。';
+list.appendChild(li);
+return;
+
+}
+
+for(let i=exchangeHistory.length-1;i>=0;i--){
+
+const item=exchangeHistory[i];
+
+const li=document.createElement('li');
+
+li.textContent=
+item.date+'：'+item.name+'（'+item.points+'pt）';
+
+list.appendChild(li);
+
+}
+
+}
+
+// ================================================
+// 地図を初期化
+// ================================================
+
+function initializeMap(){
+
+if(map)return;
+
+if(typeof L==='undefined'){
+
+document.getElementById('locationMessage').textContent=
+'地図機能を読み込めません。インターネット接続を確認してください。';
+
+return;
+}
+
+map=L.map('map').setView([36.535,136.645],12);
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+{
+attribution:'&copy; OpenStreetMap contributors'
+}
+).addTo(map);
+
+// 8か所のピン
+
+spotsData.forEach(function(spot){
+
+const popupContent=
+'<div style="min-width:220px;max-width:300px;">'+
+'<h3 style="margin:0 0 8px;">📍 '+spot.name+'</h3>'+
+'<p style="margin:5px 0;"><strong>場所</strong><br>'+spot.address+'</p>'+
+'<p style="margin:5px 0;line-height:1.6;"><strong>説明</strong><br>'+spot.description+'</p>'+
+'</div>';
+
+const spotMarker=L.marker(
+[spot.lat,spot.lng],
+{icon:new L.Icon.Default()}
+).addTo(map).bindPopup(
+popupContent+
+'<p style="margin:8px 0 0;color:#1769aa;font-weight:bold;">現在地からのルートを表示します。</p>'
+);
+
+spotMarker.on('click',function(){
+
+if(currentLocation){
+drawRouteToSpot(spot);
+}else{
+getUserLocation(spot);
+}
+
+});
+
+});
+
+const spotBounds=spotsData.map(spot=>[spot.lat,spot.lng]);
+
+map.fitBounds(spotBounds,{padding:[30,30]});
+
+getUserLocation();
+
+}
+
+// ================================================
+// ルート案内
+// ================================================
+
+function drawRouteToSpot(spot){
+
+const message=document.getElementById('locationMessage');
+
+if(!currentLocation){
+
+message.textContent=
+'現在地を取得できていません。位置情報を許可してください。';
+
+return;
+}
+
+if(typeof L.Routing==='undefined'||!L.Routing.control){
+
+message.textContent=
+'ルート案内機能を読み込めません。インターネット接続を確認してください。';
+
+return;
+}
+
+if(routeControl){
+map.removeControl(routeControl);
+routeControl=null;
+}
+
+message.textContent=
+spot.name+' までのルートを検索しています...';
+
+routeControl=L.Routing.control({
+
+waypoints:[
+L.latLng(currentLocation.lat,currentLocation.lng),
+L.latLng(spot.lat,spot.lng)
+],
+
+createMarker:function(){
+return null;
+},
+
+show:false,
+addWaypoints:false,
+routeWhileDragging:false,
+fitSelectedRoutes:true,
+
+lineOptions:{
+styles:[{
+color:'#8e44ad',
+opacity:.85,
+weight:6
+}]
+},
+
+router:L.Routing.osrmv1({
+serviceUrl:'https://router.project-osrm.org/route/v1'
+})
+
+}).addTo(map);
+
+routeControl.on('routesfound',function(event){
+
+const route=event.routes[0];
+
+const distanceKm=(route.summary.totalDistance/1000).toFixed(2);
+const timeMinutes=Math.round(route.summary.totalTime/60);
+
+message.textContent=
+spot.name+' までのルートを表示しました。距離：約'+
+distanceKm+' km、所要時間：約'+timeMinutes+' 分（目安）';
+
+});
+
+routeControl.on('routingerror',function(){
+
+message.textContent=
+'ルートを検索できませんでした。通信状態や場所を確認してください。';
+
+});
+
+}
+
+// ================================================
+// 現在地取得
+// ================================================
+
+function getUserLocation(targetSpot=null){
+
+const message=document.getElementById('locationMessage');
+
+if(!navigator.geolocation){
+
+message.textContent='お使いのブラウザは位置情報に対応していません。';
+return;
+
+}
+
+message.textContent='現在地を取得しています...';
+
+navigator.geolocation.getCurrentPosition(
+
+function(position){
+
+const lat=position.coords.latitude;
+const lng=position.coords.longitude;
+
+currentLocation={lat:lat,lng:lng};
+
+message.textContent='現在地を取得しました。';
+
+if(userMarker){
+
+userMarker.setLatLng([lat,lng]);
+
+}else{
+
+userMarker=L.marker(
+[lat,lng],
+{
+icon:L.divIcon({
+className:'',
+html:
+'<svg width="32" height="42" viewBox="0 0 32 42" xmlns="http://www.w3.org/2000/svg">'+
+'<path d="M16 1C7.7 1 1 7.7 1 16c0 11 15 25 15 25s15-14 15-25C31 7.7 24.3 1 16 1z" fill="#e74c3c" stroke="#c0392b" stroke-width="2"/>'+
+'<circle cx="16" cy="16" r="5" fill="white"/>'+
+'</svg>',
+iconSize:[32,42],
+iconAnchor:[16,42],
+popupAnchor:[0,-38]
+})
+}
+).addTo(map).bindPopup('📍 現在地');
+
+}
+
+map.setView([lat,lng],15);
+
+if(targetSpot){
+drawRouteToSpot(targetSpot);
+}
+
+},
+
+function(error){
+
+console.error(error);
+
+message.textContent=
+'現在地を取得できませんでした。位置情報の使用を許可してください。';
+
+},
+
+{
+enableHighAccuracy:true,
+timeout:10000,
+maximumAge:0
+}
+
+);
+
+}
+
+// ================================================
+// 現在地ボタン
+// ================================================
+
+document.getElementById('locationButton').addEventListener('click',()=>{
+getUserLocation();
+});
+
+// ================================================
+// リセット機能
+// ================================================
+
+document.getElementById('resetButton').addEventListener('click', async function(){
+
+const result=confirm(
+'ポイント、読み取り履歴、景品交換履歴、クイズの回答履歴をすべてリセットします。よろしいですか？'
+);
+
+if(!result)return;
+
+points=0;
+scannedCodes.clear();
+exchangeHistory=[];
+
+quizTickets=0;
+quizCorrectQuestions=[];
+quizAnswerHistory=[];
+currentQuizQuestion=null;
+
+localStorage.removeItem('points');
+localStorage.removeItem('scannedCodes');
+localStorage.removeItem('exchangeHistory');
+
+localStorage.removeItem('quizTickets');
+localStorage.removeItem('quizCorrectQuestions');
+localStorage.removeItem('quizAnswerHistory');
+
+updatePoints();
+updateHistory();
+updateQuizHistory();
+renderQuiz();
+
+document.getElementById('exchangeMessage').textContent='';
+
+document.getElementById('cameraMessage').textContent=
+'データをリセットしました。';
+
+await sb.from('participants').delete().eq('device_id', deviceId);
+
+alert('データをリセットしました。');
+
+});
+
+// ================================================
+// 初期設定
+// ================================================
+
+updatePoints();
+updateHistory();
+updateQuizHistory();
+
+document.getElementById('backCameraBtn').disabled=true;
+
+showScreen('home');
+loadFromSupabase();
+
+</script>
+
 </body>
-
 </html>
